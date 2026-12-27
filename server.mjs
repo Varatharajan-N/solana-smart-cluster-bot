@@ -115,6 +115,8 @@ async function fetchDexPrice(ca) {
     if (!pair) return null;
     return {
       priceUsd: parseFloat(pair.priceUsd) || null,
+      fdv: pair.fdv || null,
+      liqUsd: pair.liquidity?.usd || 0,
       symbol: pair.baseToken?.symbol || "?",
       buys5m: pair.txns?.m5?.buys ?? 0,
       sells5m: pair.txns?.m5?.sells ?? 0,
@@ -140,7 +142,16 @@ async function handleSmartBuy(wallet, ca, tsMs) {
 
   let rec = tokenMemory.get(ca);
   if (!rec || tsMs - rec.lastTsMs > SLOW_WINDOW_MS) {
-    rec = { firstTsMs: tsMs, lastTsMs: tsMs, firstPriceUsd: null, symbol: "?", buyers: {} };
+    rec = {
+      firstTsMs: tsMs,
+      lastTsMs: tsMs,
+      firstPriceUsd: null,
+      symbol: "?",
+      buyers: {},
+      alerted2: false,
+      alerted3: false,
+      alertedUltra: false,
+    };
     tokenMemory.set(ca, rec);
   }
   const already = Boolean(rec.buyers[wallet]);
@@ -156,25 +167,41 @@ async function handleSmartBuy(wallet, ca, tsMs) {
   const gapMs = tsMs - rec.firstTsMs;
   const ratio = dex?.priceUsd && rec.firstPriceUsd ? dex.priceUsd / rec.firstPriceUsd : null;
 
+  // Hard anti-spam & quality filters
+  if (dex?.fdv && dex.fdv > 300000) return;       // Skip big/old coins (> $300K FDV)
+  if (dex?.liqUsd && dex.liqUsd < 8000) return;   // Skip dead/thin liquidity (< $8K)
+  if (ratio !== null && ratio > 2.5) return;      // Skip LATE entries (> 2.5x already)
+
   let safety = "NEUTRAL";
   if (ratio !== null) {
     if (ratio <= 1.35) safety = "🔥 GOLD (near 1st buy)";
-    else if (ratio <= 2.5) safety = "🟡 MOVING (1.35x-2.5x)";
-    else safety = "⚠️ LATE (>2.5x already)";
+    else safety = "🟡 MOVING (1.35x-2.5x)";
   }
 
-  if (count >= 2) {
-    const type = gapMs <= FAST_WINDOW_MS ? "⚡ FAST CLUSTER" : "🐢 SLOW CLUSTER";
+  // Max 2 cluster alerts per coin: 1st at 2 wallets, 2nd upgrade at 3+ wallets
+  const shouldAlert2 = count === 2 && !rec.alerted2;
+  const shouldAlert3 = count >= 3 && !rec.alerted3;
+
+  if (shouldAlert2 || shouldAlert3) {
+    if (shouldAlert2) rec.alerted2 = true;
+    if (shouldAlert3) rec.alerted3 = true;
+    const type = shouldAlert3
+      ? "🔥 3+ CLUSTER UPGRADE"
+      : gapMs <= FAST_WINDOW_MS
+        ? "⚡ FAST CLUSTER"
+        : "🐢 SLOW CLUSTER";
+    const mcTxt = dex?.fdv ? `$${(dex.fdv / 1000).toFixed(1)}K` : "?";
+    const liqTxt = dex?.liqUsd ? `$${(dex.liqUsd / 1000).toFixed(1)}K` : "?";
     const msg =
       `<b>${type}</b> (${count} wallets | gap ${fmtGap(gapMs)})\n` +
-      `Token: <b>${escHtml(rec.symbol)}</b>\n` +
+      `Token: <b>${escHtml(rec.symbol)}</b> | MC: <b>${mcTxt}</b> | Liq: <b>${liqTxt}</b>\n` +
       `Entry: ${escHtml(safety)}\n` +
       `Latest: <code>${wallet.slice(0, 6)}..</code> (${meta.role} ${meta.wins}W/${meta.losses}L)\n` +
       `CA: <code>${ca}</code>\n` +
       (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${ca}`);
     console.log(`\n${msg}\n`);
     await sendTelegram(msg);
-  } else {
+  } else if (count === 1) {
     console.log(`[1st Buy] ${rec.symbol} | ${wallet.slice(0, 6)}.. (${meta.role}) | ${ca.slice(0, 10)}..`);
   }
 }
@@ -388,7 +415,8 @@ async function pollChannel() {
       const mem = tokenMemory.get(sig.ca);
       const memCount = mem ? Object.keys(mem.buyers).length : 0;
 
-      if (tier === "HIGH" && memCount >= 1) {
+      if (tier === "HIGH" && memCount >= 1 && !mem.alertedUltra) {
+        mem.alertedUltra = true;
         const dex = await fetchDexPrice(sig.ca);
         const msg =
           `<b>🔥 ULTRA SIGNAL</b> (Score ${score}/100 | Cluster ${memCount})\n` +
