@@ -22,6 +22,10 @@ const PING_INTERVAL_MS = 5 * 60 * 1000;     // 5-minute keep-alive self-ping
 const FAST_WINDOW_MS = 5 * 60 * 1000;       // 5m = FAST cluster
 const SLOW_WINDOW_MS = 6 * 60 * 60 * 1000;  // 6h = SLOW accumulation cluster
 
+const MAX_DYNAMIC_BURNERS = 40;             // Safe Helius quota cap!
+const BURNER_TTL_MS = 2 * 60 * 60 * 1000;   // Auto-unsubscribe after 2 hours
+const MIN_BURNER_SOL = 0.2;                 // Ignore dust/rent/tip transfers
+
 const EXCLUDE_CEX_PLATFORM = new Set([
   "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
   "AxiomRXZAq1Jgjj9pHmNqVP7Lhu67wLXZJZbaK87TTSk",
@@ -30,6 +34,25 @@ const IGNORE_MINTS = new Set([
   "So11111111111111111111111111111111111111112",
   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
   "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+]);
+const EXCLUDE_BURNER_DEST = new Set([
+  ...EXCLUDE_CEX_PLATFORM,
+  "11111111111111111111111111111111",
+  "CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM",
+  "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV",
+  "7hTckgnGnLQR6sdH7YkqFTAA7VwTfYFaZ6EhEsU3saCX",
+  "9rPYyANsfQZw3DnDmKE3YCQF5E8oD89UXoHn9JFEhJUz",
+  "AVUCZyuT35YSuj4RH7fwiyPu82Djn2Hfg7y2ND2X3Rn",
+  "FWsW1xNtWscwNmKv6wVsU1iTzRN6wmmk3MjxRP5tT7hz",
+  "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+  "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+  "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+  "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+  "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
+  "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+  "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
+  "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+  "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT",
 ]);
 
 // Load Smart Cluster DB
@@ -74,9 +97,56 @@ const stats = {
 
 const tokenMemory = new Map(); // CA -> { firstTsMs, lastTsMs, firstPriceUsd, symbol, buyers: { wallet: meta } }
 const recentAlerts = [];       // Ring buffer of last 100 sent alerts for /alerts & /audit
+const dynamicBurners = new Map(); // burnerAddr -> { parent, addedAt, subId }
 const seenMsgIds = new Set();
 const seenSigs = new Set();
 const recentTimestamps = [];
+
+let activeWs = null;
+let wsNextId = 10000;
+const wsPendingReq = new Map();
+const wsSubToWallet = new Map();
+
+function subscribeDynamicBurner(burner, parent) {
+  if (!burner || WALLET_META.has(burner) || dynamicBurners.has(burner) || EXCLUDE_BURNER_DEST.has(burner)) return;
+  if (!activeWs || activeWs.readyState !== WebSocket.OPEN) return;
+
+  // Enforce strict MAX_DYNAMIC_BURNERS cap (evict oldest!)
+  if (dynamicBurners.size >= MAX_DYNAMIC_BURNERS) {
+    const oldestKey = dynamicBurners.keys().next().value;
+    if (oldestKey) unsubscribeDynamicBurner(oldestKey);
+  }
+
+  const meta = { role: `BURNER(${parent.slice(0, 4)})`, wins: 0, losses: 0, isBurner: true };
+  WALLET_META.set(burner, meta);
+  dynamicBurners.set(burner, { parent, addedAt: Date.now(), subId: null });
+
+  const id = wsNextId++;
+  wsPendingReq.set(id, burner);
+  activeWs.send(JSON.stringify({
+    jsonrpc: "2.0",
+    id,
+    method: "logsSubscribe",
+    params: [{ mentions: [burner] }, { commitment: "confirmed" }],
+  }));
+  console.log(`[BURNER+] Watching ${burner.slice(0, 6)}.. funded by ${parent.slice(0, 6)}.. (${dynamicBurners.size}/${MAX_DYNAMIC_BURNERS})`);
+}
+
+function unsubscribeDynamicBurner(burner) {
+  const rec = dynamicBurners.get(burner);
+  if (!rec) return;
+  if (rec.subId !== null && activeWs && activeWs.readyState === WebSocket.OPEN) {
+    activeWs.send(JSON.stringify({
+      jsonrpc: "2.0",
+      id: wsNextId++,
+      method: "logsUnsubscribe",
+      params: [rec.subId],
+    }));
+    wsSubToWallet.delete(rec.subId);
+  }
+  dynamicBurners.delete(burner);
+  WALLET_META.delete(burner);
+}
 
 function escHtml(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -334,14 +404,31 @@ async function inspectSignature(wallet, sig) {
         await handleSmartBuy(wallet, b.mint, tsMs);
       }
     }
+
+    // 1-Hop Auto-Burner Detection (NO recursive chains — only from original watched wallets!)
+    const wMeta = WALLET_META.get(wallet);
+    if (wMeta && !wMeta.isBurner) {
+      for (const ix of tx.transaction?.message?.instructions || []) {
+        if (ix.program === "system" && ix.parsed?.type === "transfer") {
+          const info = ix.parsed.info;
+          const sol = (info?.lamports || 0) / 1e9;
+          if (info?.source === wallet && sol >= MIN_BURNER_SOL && info?.destination) {
+            subscribeDynamicBurner(info.destination, wallet);
+          }
+        }
+      }
+    }
   } catch {}
 }
 
 function connectHeliusWS() {
   if (!HELIUS_KEY) return;
   const ws = new WebSocket(`wss://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`);
-  const subToWallet = new Map();
-  const pendingReq = new Map();
+  activeWs = ws;
+  wsPendingReq.clear();
+  wsSubToWallet.clear();
+  for (const b of dynamicBurners.keys()) WALLET_META.delete(b);
+  dynamicBurners.clear();
   let nextId = 1;
   stats.wsSubscribed = 0;
 
@@ -349,7 +436,7 @@ function connectHeliusWS() {
     console.log(`[WS] Connected! Subscribing to ${WATCH_LIST.length} wallets...`);
     for (const w of WATCH_LIST) {
       const id = nextId++;
-      pendingReq.set(id, w);
+      wsPendingReq.set(id, w);
       ws.send(JSON.stringify({
         jsonrpc: "2.0",
         id,
@@ -362,20 +449,25 @@ function connectHeliusWS() {
   ws.addEventListener("message", async (ev) => {
     let msg;
     try { msg = JSON.parse(ev.data); } catch { return; }
-    if (msg.id && pendingReq.has(msg.id)) {
-      const w = pendingReq.get(msg.id);
-      pendingReq.delete(msg.id);
+    if (msg.id && wsPendingReq.has(msg.id)) {
+      const w = wsPendingReq.get(msg.id);
+      wsPendingReq.delete(msg.id);
       if (typeof msg.result === "number") {
-        subToWallet.set(msg.result, w);
-        stats.wsSubscribed++;
-        if (stats.wsSubscribed === WATCH_LIST.length) {
-          console.log(`[WS] ALL ${stats.wsSubscribed}/${WATCH_LIST.length} wallets LIVE (~0.4s latency)!`);
+        wsSubToWallet.set(msg.result, w);
+        const bRec = dynamicBurners.get(w);
+        if (bRec) {
+          bRec.subId = msg.result;
+        } else {
+          stats.wsSubscribed++;
+          if (stats.wsSubscribed === WATCH_LIST.length) {
+            console.log(`[WS] ALL ${stats.wsSubscribed}/${WATCH_LIST.length} wallets LIVE (~0.4s latency)!`);
+          }
         }
       }
       return;
     }
     if (msg.method === "logsNotification") {
-      const w = subToWallet.get(msg.params?.subscription);
+      const w = wsSubToWallet.get(msg.params?.subscription);
       const val = msg.params?.result?.value;
       if (w && val?.signature && !val.err) await inspectSignature(w, val.signature);
     }
@@ -530,11 +622,16 @@ async function pollChannel() {
   } catch {}
 }
 
-// --- Cleanup expired tokenMemory every 15 mins ---
+// --- Cleanup expired tokenMemory & inactive dynamic burners every 15 mins ---
 setInterval(() => {
   const now = Date.now();
   for (const [ca, rec] of tokenMemory.entries()) {
     if (now - rec.lastTsMs > SLOW_WINDOW_MS) tokenMemory.delete(ca);
+  }
+  for (const [burner, rec] of dynamicBurners.entries()) {
+    if (now - rec.addedAt > BURNER_TTL_MS) {
+      unsubscribeDynamicBurner(burner);
+    }
   }
 }, 15 * 60 * 1000);
 
@@ -595,6 +692,8 @@ const server = http.createServer(async (req, res) => {
     uptimeSec: Math.round((Date.now() - startedAt) / 1000),
     clusterCoinsTracked: tokenMemory.size,
     recentAlertsCount: recentAlerts.length,
+    dynamicBurners: dynamicBurners.size,
+    dynamicBurnersCap: MAX_DYNAMIC_BURNERS,
     ...stats,
   }));
 });
