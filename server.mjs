@@ -77,13 +77,22 @@ const seenMsgIds = new Set();
 const seenSigs = new Set();
 const recentTimestamps = [];
 
+function escHtml(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 async function sendTelegram(text) {
   if (!BOT_TOKEN || !CHAT_ID) return false;
   try {
     const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: CHAT_ID, text, disable_web_page_preview: true }),
+      body: JSON.stringify({
+        chat_id: CHAT_ID,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
       signal: AbortSignal.timeout(8000),
     });
     const d = await r.json();
@@ -157,11 +166,11 @@ async function handleSmartBuy(wallet, ca, tsMs) {
   if (count >= 2) {
     const type = gapMs <= FAST_WINDOW_MS ? "⚡ FAST CLUSTER" : "🐢 SLOW CLUSTER";
     const msg =
-      `${type} (${count} wallets | gap ${fmtGap(gapMs)})\n` +
-      `Token: ${rec.symbol}\n` +
-      `Entry: ${safety}\n` +
-      `Latest: ${wallet.slice(0, 6)}.. (${meta.role} ${meta.wins}W/${meta.losses}L)\n` +
-      `CA: ${ca}\n` +
+      `<b>${type}</b> (${count} wallets | gap ${fmtGap(gapMs)})\n` +
+      `Token: <b>${escHtml(rec.symbol)}</b>\n` +
+      `Entry: ${escHtml(safety)}\n` +
+      `Latest: <code>${wallet.slice(0, 6)}..</code> (${meta.role} ${meta.wins}W/${meta.losses}L)\n` +
+      `CA: <code>${ca}</code>\n` +
       (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${ca}`);
     console.log(`\n${msg}\n`);
     await sendTelegram(msg);
@@ -382,11 +391,11 @@ async function pollChannel() {
       if (tier === "HIGH" && memCount >= 1) {
         const dex = await fetchDexPrice(sig.ca);
         const msg =
-          `🔥 ULTRA SIGNAL (Score ${score}/100 | Cluster ${memCount})\n` +
-          `${sig.tokenName}\n` +
+          `<b>🔥 ULTRA SIGNAL</b> (Score ${score}/100 | Cluster ${memCount})\n` +
+          `<b>${escHtml(sig.tokenName)}</b>\n` +
           `MC: $${((sig.mc || 0) / 1000).toFixed(1)}K | Liq: $${((sig.liq || 0) / 1000).toFixed(1)}K\n` +
-          `CA: ${sig.ca}\n` +
-          `Why: ${reasons.slice(0, 5).join(", ")}\n` +
+          `CA: <code>${sig.ca}</code>\n` +
+          `Why: ${escHtml(reasons.slice(0, 5).join(", "))}\n` +
           (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${sig.ca}`);
         console.log(`\n${msg}\n`);
         await sendTelegram(msg);
