@@ -107,7 +107,13 @@ let wsNextId = 10000;
 const wsPendingReq = new Map();
 const wsSubToWallet = new Map();
 
+// Bulk funding bots / distributors excluded from spawning dynamic burners
+const SKIP_BURNER_SPAWN = new Set([
+  "8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU",
+]);
+
 function subscribeDynamicBurner(burner, parent) {
+  if (SKIP_BURNER_SPAWN.has(parent)) return;
   if (!burner || WALLET_META.has(burner) || dynamicBurners.has(burner) || EXCLUDE_BURNER_DEST.has(burner)) return;
   if (!activeWs || activeWs.readyState !== WebSocket.OPEN) return;
 
@@ -315,7 +321,7 @@ async function handleSmartBuy(wallet, ca, tsMs) {
   // Hard anti-spam & quality filters (skip $2K-$14K slot-0 casino noise; keep tracking in tokenMemory!)
   if (!rec.symbol || rec.symbol === "?") return;        // Skip completely unknown metadata
   if (!dex?.fdv) return;                                // Must have real MC from Dex or Pump.fun
-  if (dex.fdv < 15000 || dex.fdv > 150000) return;      // Validated sweet spot: $15K - $150K MC!
+  if (dex.fdv < 10000 || dex.fdv > 150000) return;      // Validated sweet spot: $10K - $150K MC!
   if (dex.liqUsd !== null && dex.liqUsd < 8000) return; // Skip dead/thin liquidity (< $8K)
   if (ratio !== null && ratio > 2.5) return;            // Skip LATE entries (> 2.5x already)
 
