@@ -242,12 +242,12 @@ async function handleSmartBuy(wallet, ca, tsMs) {
   const gapMs = tsMs - rec.firstTsMs;
   const ratio = dex?.priceUsd && rec.firstPriceUsd ? dex.priceUsd / rec.firstPriceUsd : null;
 
-  // Hard anti-spam & quality filters (never send ugly "?" unindexed junk!)
-  if (!rec.symbol || rec.symbol === "?") return;     // Skip completely unknown metadata
-  if (!dex?.fdv) return;                             // Must have real MC from Dex or Pump.fun
-  if (dex.fdv > 300000) return;                      // Skip big/old coins (> $300K FDV)
+  // Hard anti-spam & quality filters (skip $2K-$14K slot-0 casino noise; keep tracking in tokenMemory!)
+  if (!rec.symbol || rec.symbol === "?") return;        // Skip completely unknown metadata
+  if (!dex?.fdv) return;                                // Must have real MC from Dex or Pump.fun
+  if (dex.fdv < 15000 || dex.fdv > 150000) return;      // Validated sweet spot: $15K - $150K MC!
   if (dex.liqUsd !== null && dex.liqUsd < 8000) return; // Skip dead/thin liquidity (< $8K)
-  if (ratio !== null && ratio > 2.5) return;         // Skip LATE entries (> 2.5x already)
+  if (ratio !== null && ratio > 2.5) return;            // Skip LATE entries (> 2.5x already)
 
   let safety = "🟢 EARLY";
   if (ratio !== null) {
