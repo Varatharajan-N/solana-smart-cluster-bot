@@ -73,6 +73,7 @@ const stats = {
 };
 
 const tokenMemory = new Map(); // CA -> { firstTsMs, lastTsMs, firstPriceUsd, symbol, buyers: { wallet: meta } }
+const recentAlerts = [];       // Ring buffer of last 100 sent alerts for /alerts & /audit
 const seenMsgIds = new Set();
 const seenSigs = new Set();
 const recentTimestamps = [];
@@ -104,27 +105,101 @@ async function sendTelegram(text) {
   }
 }
 
-async function fetchDexPrice(ca) {
+async function fetchPumpFunMeta(ca) {
   try {
-    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, {
-      signal: AbortSignal.timeout(6000),
+    const r = await fetch(`https://frontend-api-v3.pump.fun/coins/${ca}`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(5000),
     });
     if (!r.ok) return null;
     const d = await r.json();
-    const pair = (d.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
-    if (!pair) return null;
+    if (!d?.symbol && !d?.name) return null;
     return {
-      priceUsd: parseFloat(pair.priceUsd) || null,
-      fdv: pair.fdv || null,
-      liqUsd: pair.liquidity?.usd || 0,
-      symbol: pair.baseToken?.symbol || "?",
-      buys5m: pair.txns?.m5?.buys ?? 0,
-      sells5m: pair.txns?.m5?.sells ?? 0,
-      pairUrl: pair.url || `https://dexscreener.com/solana/${ca}`,
+      symbol: d.symbol || d.name,
+      fdv: typeof d.usd_market_cap === "number" ? d.usd_market_cap : null,
+      complete: Boolean(d.complete),
     };
   } catch {
     return null;
   }
+}
+
+async function fetchHeliusAssetMeta(ca) {
+  if (!HELIUS_KEY) return null;
+  try {
+    const r = await fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAsset", params: { id: ca } }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const md = d.result?.content?.metadata;
+    if (!md?.symbol && !md?.name) return null;
+    return {
+      symbol: md.symbol || md.name,
+      priceUsd: d.result?.token_info?.price_info?.price_per_token || null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// 3-Tier Metadata Fallback: DexScreener -> Pump.fun API -> Helius DAS getAsset (NO "?" bugs!)
+async function fetchDexPrice(ca) {
+  let out = {
+    priceUsd: null,
+    fdv: null,
+    liqUsd: null,
+    symbol: null,
+    buys5m: 0,
+    sells5m: 0,
+    pairUrl: `https://dexscreener.com/solana/${ca}`,
+    source: "none",
+  };
+  try {
+    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, {
+      signal: AbortSignal.timeout(6000),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const pair = (d.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+      if (pair) {
+        out = {
+          priceUsd: parseFloat(pair.priceUsd) || null,
+          fdv: pair.fdv || pair.marketCap || null,
+          liqUsd: pair.liquidity?.usd ?? null,
+          symbol: pair.baseToken?.symbol || pair.baseToken?.name || null,
+          buys5m: pair.txns?.m5?.buys ?? 0,
+          sells5m: pair.txns?.m5?.sells ?? 0,
+          pairUrl: pair.url || out.pairUrl,
+          source: "dexscreener",
+        };
+      }
+    }
+  } catch {}
+
+  // Fallback 1: Pump.fun API (brand-new bonding curve launches not yet on DexScreener)
+  if (!out.symbol || !out.fdv) {
+    const pf = await fetchPumpFunMeta(ca);
+    if (pf) {
+      if (!out.symbol) out.symbol = pf.symbol;
+      if (!out.fdv && pf.fdv) out.fdv = pf.fdv;
+      if (out.liqUsd === null && !pf.complete) out.source = "pumpfun_curve";
+    }
+  }
+
+  // Fallback 2: Helius DAS getAsset (on-chain guaranteed symbol & price if indexed)
+  if (!out.symbol || !out.priceUsd) {
+    const asset = await fetchHeliusAssetMeta(ca);
+    if (asset) {
+      if (!out.symbol) out.symbol = asset.symbol;
+      if (!out.priceUsd && asset.priceUsd) out.priceUsd = asset.priceUsd;
+    }
+  }
+
+  return out;
 }
 
 function fmtGap(ms) {
@@ -160,19 +235,21 @@ async function handleSmartBuy(wallet, ca, tsMs) {
   if (already) return;
 
   const dex = await fetchDexPrice(ca);
-  if (dex?.symbol && rec.symbol === "?") rec.symbol = dex.symbol;
+  if (dex?.symbol && (!rec.symbol || rec.symbol === "?")) rec.symbol = dex.symbol;
   if (dex?.priceUsd && rec.firstPriceUsd === null) rec.firstPriceUsd = dex.priceUsd;
 
   const count = Object.keys(rec.buyers).length;
   const gapMs = tsMs - rec.firstTsMs;
   const ratio = dex?.priceUsd && rec.firstPriceUsd ? dex.priceUsd / rec.firstPriceUsd : null;
 
-  // Hard anti-spam & quality filters
-  if (dex?.fdv && dex.fdv > 300000) return;       // Skip big/old coins (> $300K FDV)
-  if (dex?.liqUsd && dex.liqUsd < 8000) return;   // Skip dead/thin liquidity (< $8K)
-  if (ratio !== null && ratio > 2.5) return;      // Skip LATE entries (> 2.5x already)
+  // Hard anti-spam & quality filters (never send ugly "?" unindexed junk!)
+  if (!rec.symbol || rec.symbol === "?") return;     // Skip completely unknown metadata
+  if (!dex?.fdv) return;                             // Must have real MC from Dex or Pump.fun
+  if (dex.fdv > 300000) return;                      // Skip big/old coins (> $300K FDV)
+  if (dex.liqUsd !== null && dex.liqUsd < 8000) return; // Skip dead/thin liquidity (< $8K)
+  if (ratio !== null && ratio > 2.5) return;         // Skip LATE entries (> 2.5x already)
 
-  let safety = "NEUTRAL";
+  let safety = "🟢 EARLY";
   if (ratio !== null) {
     if (ratio <= 1.35) safety = "🔥 GOLD (near 1st buy)";
     else safety = "🟡 MOVING (1.35x-2.5x)";
@@ -190,17 +267,32 @@ async function handleSmartBuy(wallet, ca, tsMs) {
       : gapMs <= FAST_WINDOW_MS
         ? "⚡ FAST CLUSTER"
         : "🐢 SLOW CLUSTER";
-    const mcTxt = dex?.fdv ? `$${(dex.fdv / 1000).toFixed(1)}K` : "?";
-    const liqTxt = dex?.liqUsd ? `$${(dex.liqUsd / 1000).toFixed(1)}K` : "?";
+    const mcTxt = `$${(dex.fdv / 1000).toFixed(1)}K`;
+    const liqTxt = dex.liqUsd !== null ? `$${(dex.liqUsd / 1000).toFixed(1)}K` : "Bonding Curve";
     const msg =
       `<b>${type}</b> (${count} wallets | gap ${fmtGap(gapMs)})\n` +
       `Token: <b>${escHtml(rec.symbol)}</b> | MC: <b>${mcTxt}</b> | Liq: <b>${liqTxt}</b>\n` +
       `Entry: ${escHtml(safety)}\n` +
       `Latest: <code>${wallet.slice(0, 6)}..</code> (${meta.role} ${meta.wins}W/${meta.losses}L)\n` +
       `CA: <code>${ca}</code>\n` +
-      (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${ca}`);
+      `Dex: ${dex.pairUrl}`;
     console.log(`\n${msg}\n`);
-    await sendTelegram(msg);
+    const ok = await sendTelegram(msg);
+    if (ok) {
+      recentAlerts.unshift({
+        ts: new Date().toISOString(),
+        type,
+        ca,
+        symbol: rec.symbol,
+        walletCount: count,
+        gap: fmtGap(gapMs),
+        entryPriceUsd: dex.priceUsd,
+        entryFdv: dex.fdv,
+        entryLiqUsd: dex.liqUsd,
+        safety,
+      });
+      if (recentAlerts.length > 100) recentAlerts.pop();
+    }
   } else if (count === 1) {
     console.log(`[1st Buy] ${rec.symbol} | ${wallet.slice(0, 6)}.. (${meta.role}) | ${ca.slice(0, 10)}..`);
   }
@@ -446,14 +538,63 @@ setInterval(() => {
   }
 }, 15 * 60 * 1000);
 
-// --- HTTP Server for Render + Health Check ---
-const server = http.createServer((req, res) => {
+// --- HTTP Server for Render + Health Check + Live /alerts & /audit ---
+const server = http.createServer(async (req, res) => {
   res.writeHead(200, { "Content-Type": "application/json" });
+  const pathUrl = (req.url || "/").split("?")[0];
+
+  if (pathUrl === "/alerts") {
+    res.end(JSON.stringify({ count: recentAlerts.length, alerts: recentAlerts }, null, 2));
+    return;
+  }
+
+  if (pathUrl === "/audit") {
+    // Live cross-check: compare every alerted coin's EXACT entry MC/price vs RIGHT NOW price!
+    const unique = [];
+    const seen = new Set();
+    for (const a of recentAlerts) {
+      if (!seen.has(a.ca)) {
+        seen.add(a.ca);
+        unique.push(a);
+      }
+      if (unique.length >= 20) break;
+    }
+    const results = [];
+    let winners = 0, priced = 0;
+    for (const a of unique) {
+      const now = await fetchDexPrice(a.ca);
+      const mult = a.entryFdv && now?.fdv ? Number((now.fdv / a.entryFdv).toFixed(2)) : null;
+      if (mult !== null) {
+        priced++;
+        if (mult >= 1.5) winners++;
+      }
+      results.push({
+        symbol: a.symbol,
+        ca: a.ca,
+        alertedAt: a.ts,
+        type: a.type,
+        entryMc: a.entryFdv,
+        nowMc: now?.fdv ?? null,
+        multSinceAlert: mult !== null ? `${mult}X` : "N/A",
+        nowLiq: now?.liqUsd ?? null,
+      });
+    }
+    res.end(JSON.stringify({
+      checked: results.length,
+      priced,
+      up50PctOrMore: winners,
+      hitRate: priced ? `${((100 * winners) / priced).toFixed(1)}%` : "0%",
+      results,
+    }, null, 2));
+    return;
+  }
+
   res.end(JSON.stringify({
     ok: true,
     service: "solana-smart-cluster-bot",
     uptimeSec: Math.round((Date.now() - startedAt) / 1000),
     clusterCoinsTracked: tokenMemory.size,
+    recentAlertsCount: recentAlerts.length,
     ...stats,
   }));
 });
