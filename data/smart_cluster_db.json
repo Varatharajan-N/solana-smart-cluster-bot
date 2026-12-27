@@ -1,0 +1,1559 @@
+{
+  "generatedAt": "2026-12-27T09:42:42.554Z",
+  "splitInfo": {
+    "trainWinners": 42,
+    "trainLosers": 42,
+    "unseenTestHeldOut": 320,
+    "trainCutoffIso": "2026-12-25T05:48:03+00:00"
+  },
+  "earlySmartWallets": [
+    {
+      "wallet": "Fhbh1DTUDKt6qu9zVg8Q5VgnZa1WWWbxBxG6pCoJoggA",
+      "wins": 4,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Ultron(10X)",
+        "Clanker(7.7X)",
+        "NETCHY(7X)",
+        "Pilly(5.8X)"
+      ],
+      "funders": [
+        {
+          "addr": "FBvxneTq8dY7WKxj924CseuveWzDL5tN9JuSW3S9nJkN",
+          "sol": 15
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "53DnQU1dJZNHfKBpv2Lhsd4EBGNpwsF4tS13Egc1m6Tv",
+      "wins": 4,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "boids(7.8X)",
+        "Dough(7X)",
+        "Syrup(5.1X)",
+        "Honke(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "GtDfvYGLHM5PfibbjLpzca4RUn7Xf2DhzRdYUniYPqhe",
+          "sol": 0.535
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "AMDEmVocLtN5ji2gBY7BrmSHEyM5vt6TGszBbg4crMXg",
+      "wins": 4,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "RYOSHI(7.2X)",
+        "NETCHY(7X)",
+        "bro(5X)",
+        "bankrupt.exe(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "Fdw2m5S1sHPHn1hvtCpEYSDCadTDQWCMvPgZ8P5EJz75",
+          "sol": 7.215
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "9wNmyCwjB7Sj2YPchDb8xSMKmh7qC1PAac5GjizHzVUK",
+      "wins": 4,
+      "losses": 1,
+      "winRate": 80,
+      "coins": [
+        "Oblit(7.3X)",
+        "MIT + NO CLAUDE(7X)",
+        "Doctor Inu(7X)",
+        "Fight(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "5e8vdaXUtrfbSvyf8YpkjqBunK4DpkWtyTCBJNcuAaED",
+          "sol": 2.564
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "J9PS5TXaxXDwScB5enHrY4o3FZt87XBMu75eHW5tnWmj",
+          "sol": 0.1
+        }
+      ]
+    },
+    {
+      "wallet": "HK3J9zTFz3qBTNtcja3v9cZmSRfGEM3upXwK6GBuKHrT",
+      "wins": 4,
+      "losses": 1,
+      "winRate": 80,
+      "coins": [
+        "The Chosen Cat(7.1X)",
+        "MIT + NO CLAUDE(7X)",
+        "Syrup(5.1X)",
+        "Honke(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "8NmNgDKZYiqHfB4hgCcg2iYMi6UFcBCsvnatuVBqgZYG",
+          "sol": 60
+        },
+        {
+          "addr": "4QJMipq3LJpzjMedPCUpmhpLxvM6JSb7FaBCfsYu1zte",
+          "sol": 0.102
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "Azg74BXH1YvtmVeGGn6p6nMPHmw85pZSF3DN6jRWYRYe",
+          "sol": 0.339
+        },
+        {
+          "addr": "GPbiUSmBujagFH8W2ajwuWiQujqWb1Q8p9kwpUnFuS5u",
+          "sol": 0.3
+        }
+      ]
+    },
+    {
+      "wallet": "CWUqhP2gq49fxJqW99zjQptZStvTWDV1XwrtmSKTf49p",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "The Last Polar Bear(30X)",
+        "Trilly(5.1X)",
+        "Parker(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "8d9aV5LRyFV17xm3EBhaWbXv6vYMF8AerZCPPCN3EAGj",
+          "sol": 2
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "AkddJqWNdWyiedjx3aoPFsq221HZpbHK99bUvVVhBMCx",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Qavvi(25X)",
+        "Syrup(5.1X)",
+        "Racct(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "H985K9EPXwRHxvNv87SF5w6nmF4wL33HbKUXNoWnF55A",
+          "sol": 3
+        },
+        {
+          "addr": "7oT9XnewNoHe4bjh2RfBccpnWw78NWLMrxbfVbTQmXUr",
+          "sol": 0.223
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "7oT9XnewNoHe4bjh2RfBccpnWw78NWLMrxbfVbTQmXUr",
+          "sol": 1.2
+        },
+        {
+          "addr": "GJ2raAL6ZnuNMDci124HPnLPU8S9F2q2W5mepxT7Hc3F",
+          "sol": 0.3
+        }
+      ]
+    },
+    {
+      "wallet": "Fu6QJ5HzdifkUNUJNCcWu1ZhictYcZ5o92nWxf6dpdxw",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "MonkeyCoin(15X)",
+        "Bunkercoin(5.1X)",
+        "Syrup(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "9obNtb5GyUegcs3a1CbBkLuc5hEWynWfJC6gjz5uWQkE",
+          "sol": 50
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "7rfNxTSvuwFE2FMBJdRYy4m7xb73HocdUCMdc1Fxfyr7",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Notecoin(15X)",
+        "Ultron(10X)",
+        "Anonymous Ant(7.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "7hf1YkZLGvqHtTYHPVfWs2B9rMXtaBPfRB9CGv8TJG1w",
+          "sol": 0.337
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "gRg9gy576Y8enuVTRR4s54Gyjh5MPRFMoQHdLXMU3ja",
+          "sol": 0.398
+        },
+        {
+          "addr": "Gqpb2AihEp8BCjZsPKzAUf14SG8GkMfAZiuGKA29FZKW",
+          "sol": 0.198
+        }
+      ]
+    },
+    {
+      "wallet": "2WHffNoscwYWCaVMP1vX9hCfU66e1AYgBByAoAHFLeZH",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "ZecTerminal(10X)",
+        "NETCHY(7X)",
+        "Post Quantum Inu(5.2X)"
+      ],
+      "funders": [
+        {
+          "addr": "ScrTpQ6TvS21QXbjNB7QLeKrtMqzuJcAvbwYuz67Seb",
+          "sol": 16
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "E45MHAXCAyW9jXzZamwtfaAZmbGNBooN7Z587MwFwHoS",
+          "sol": 0.6
+        },
+        {
+          "addr": "5834FDP4PRV6MNw51QKA4ydssEMiCKgCjPN2tUcUgFYH",
+          "sol": 0.5
+        }
+      ]
+    },
+    {
+      "wallet": "nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "boids(7.8X)",
+        "The Chosen Cat(7.1X)",
+        "Syrup(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "nnnv4aNCsHHds4jNgm2iLeJEtyvXnunfP4BZTAcq4SE",
+          "sol": 10.148
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "CPi4FHKz7Y4f9x395h5Fec2NF6BmQR63iYCAExcWMUwb",
+          "sol": 1.406
+        },
+        {
+          "addr": "qokGuFs9ycTVG28TqqHypF3FFb2BS2a2sq2aDGFHF8Z",
+          "sol": 1.374
+        }
+      ]
+    },
+    {
+      "wallet": "5Wd8KYukuAu78apZjEVLvf5GKtDg8j6H2XuJR7sQAS4N",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "boids(7.8X)",
+        "Oblit(7.3X)",
+        "Syrup(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU",
+          "sol": 9.999
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "G5682xjk6X5op1pErA5QbNPM9sDNCf9d4bWgJEaUaAw",
+          "sol": 7.766
+        }
+      ]
+    },
+    {
+      "wallet": "HpmPWQLTGjjAraja35Hx8VzsSGt9JdpGX2NqHW68usd5",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "boids(7.8X)",
+        "bro(5X)",
+        "Honke(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "EivNUzkB2zs4pYqNYUsWFB1PmT69pQH5tFK8htFVgjpQ",
+          "sol": 5
+        },
+        {
+          "addr": "GyzS5UL4n7YzMC8LbJtPs8KqvMJDP9ois6LcPHyDKyEj",
+          "sol": 1.827
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "qokGuFs9ycTVG28TqqHypF3FFb2BS2a2sq2aDGFHF8Z",
+          "sol": 2.34
+        },
+        {
+          "addr": "5mRJVnw8SkYkE4ZsRS9RDSNfqWDfPgASUdWUCSFsuNSQ",
+          "sol": 0.912
+        }
+      ]
+    },
+    {
+      "wallet": "J4kCBqHSbv7wpAtXPbTLVu1ugeG9oNqoDjyaKzZg8ZeR",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Oblit(7.3X)",
+        "Kekius__Maximusk(5.1X)",
+        "bro(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
+          "sol": 50
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "2JtDVXC4go6D6TvGms5nwpoYYMnVfwxfTKukqH6Bk11Y",
+          "sol": 0.41
+        },
+        {
+          "addr": "qokGuFs9ycTVG28TqqHypF3FFb2BS2a2sq2aDGFHF8Z",
+          "sol": 0.354
+        }
+      ]
+    },
+    {
+      "wallet": "6p9YWCTr3zYbFxdRJTq7en3AUXXAxzVC4b8u1pFjsd9P",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "The Chosen Cat(7.1X)",
+        "Bunkercoin(5.1X)",
+        "bro(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "7xKTuimSpkexkKziqfC6V8GcSNHSbrqWY6GBUFrVkDTw",
+          "sol": 35
+        },
+        {
+          "addr": "4S5ybPUmDEf7Wa4Tvsz32YdKW8mkvFNn2VcFZVRq3bMy",
+          "sol": 28.009
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "GeUnv1jmtviRbR7Gu1JnXSGkUMUgFVBHuEVQVpTaUX1W",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "The Last Polar Bear(30X)",
+        "Parker(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "2ck6jLNRR8GFZg5xKfvm15XkdYNxxdwWoAQpWX69bLzQ",
+          "sol": 2.202
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "8ZMvQdHBa3pZsPE8bnYKWysqSScsmtuPX9cAVQW9KttL",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "The Last Polar Bear(30X)",
+        "Parker(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "56xbKChaySky7rboNvz9Kf3DRgJYwChQXwLUbrur8MHc",
+          "sol": 2.202
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "Ex4t6m3MLwaTEqvg2YzN7GEU2JmCHrWZEBzUimVzTnmr",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "The Last Polar Bear(30X)",
+        "Parker(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "F16ADXrPetbFRxSreVYogoy4H3fBNuNBvxyjpZDYi61f",
+          "sol": 1.8
+        },
+        {
+          "addr": "39azUYFWPz3VHgKCf3VChUwbpURdCHRxjWVowf5jUJjg",
+          "sol": 0.5
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "4XhHoatRHitaEtUvo35vVXhJHKyxgPfVx6pDj9uNrWu8",
+          "sol": 4.475
+        },
+        {
+          "addr": "6E2eYbEaMbj7Yn9RAuCqZHXVZN5w3C5gpyAp3X8EUP4E",
+          "sol": 1.323
+        }
+      ]
+    },
+    {
+      "wallet": "64fiPSih96Qvk8fBU3WxvS8VyiCCgaV3kMMYNJSYmSu7",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "The Last Polar Bear(30X)",
+        "Everpair(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "J3doSTqjHEqvckDnNGfgjh7N1x9x49gGthCVswPB4JHY",
+          "sol": 0.2
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "FW11prrxpTNNWomMNXfGD9dEueWvZt6suumsKDJLU186",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Qavvi(25X)",
+        "Oblit(7.3X)"
+      ],
+      "funders": [
+        {
+          "addr": "S6yXknH7SEM8E8HtY9u4S4Efamm6n5Ur26GRmbJZKw1",
+          "sol": 50.56
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "S6yXknH7SEM8E8HtY9u4S4Efamm6n5Ur26GRmbJZKw1",
+          "sol": 48.737
+        }
+      ]
+    },
+    {
+      "wallet": "CR7atYruEefK39VysMCSZi5pNfFcMh9WNRpsJwzbJHYE",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Qavvi(25X)",
+        "Oblit(7.3X)"
+      ],
+      "funders": [
+        {
+          "addr": "jFBKp5P9EtJeeDj9yX6bYAURYnp8P1Kkwv1q4EMvaHB",
+          "sol": 0.5
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "3mWqGnyHSPtJ3MP8NW4rskqPU324gFaDjrpTz3CgCdmz",
+          "sol": 0.1
+        },
+        {
+          "addr": "E5FmdHt4HGvjauQjmYXQBaQ8gTtpWhrqr7HgE9KxV4S3",
+          "sol": 0.1
+        }
+      ]
+    },
+    {
+      "wallet": "Gn6NbX4dTyXrVLjSkd2Virq4iNfxtqz2JBG8iDNWdf8G",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "KolMas(25X)",
+        "Trilly(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu",
+          "sol": 0.993
+        },
+        {
+          "addr": "HwbLrAEXLCZyHTUCu9Zc2c6XE9DTndsHGPmw15yiy7yE",
+          "sol": 0.061
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "Ghxtrr9FcEiV8WY66AApt9oGz51krcLpox8zJETJWQfC",
+          "sol": 5.926
+        },
+        {
+          "addr": "5tVAFxPHDg2uQbHipMufP83VV5LrYUgHeeCpGpAFfdWT",
+          "sol": 4.721
+        }
+      ]
+    },
+    {
+      "wallet": "4Aktn51cRBEYXMrn2SDACPwXrKyz5oyXh4EUhCdiCjcG",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Pilly(15X)",
+        "Oblit(7.3X)"
+      ],
+      "funders": [
+        {
+          "addr": "F6XJTh93VGFcbnf2FJmyR6f3y2HZsav25EeEaZosYouk",
+          "sol": 13
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "6cqBvomkt9rSdCz6YBZ3NzJRpPrkb2RWFbPWsbUDKpaU",
+          "sol": 1.2
+        },
+        {
+          "addr": "5834FDP4PRV6MNw51QKA4ydssEMiCKgCjPN2tUcUgFYH",
+          "sol": 1.2
+        }
+      ]
+    },
+    {
+      "wallet": "2aJBhJTHdRSPhxBTWN7dbpeY1ygfx7ASrPaJRaFnLJ3n",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Pilly(15X)",
+        "NETCHY(7X)"
+      ],
+      "funders": [
+        {
+          "addr": "46Zk9VL676HwJTMWrhFTxLdFeP1oL4vsCwRnK9g2HMbj",
+          "sol": 15
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "ztjqR9x7kWAm5KZPZ7cRWhAFjxA5ZuqNQ3eRDR1zYve",
+          "sol": 1.2
+        },
+        {
+          "addr": "2JtDVXC4go6D6TvGms5nwpoYYMnVfwxfTKukqH6Bk11Y",
+          "sol": 0.3
+        }
+      ]
+    },
+    {
+      "wallet": "6Weygqd9fBi3TnBkPwnDeUrGkTd83RCFPL7E6sc2EjSW",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Pilly(15X)",
+        "Post Quantum Inu(5.2X)"
+      ],
+      "funders": [
+        {
+          "addr": "4bHUoZY36hmtW1FbJ1XJ5umWmFWXxx9voAe94M8PWNpL",
+          "sol": 15
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "3uj8yqmP3MYWm5iGas1cCNRZsG5osiKSnTrji7Vseaos",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "MonkeyCoin(15X)",
+        "Syrup(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "CoF1TVMavsQgc4ax5Qbk49uoenifiPXwrd5coehwa6TR",
+          "sol": 1.372
+        },
+        {
+          "addr": "3bxJPvKMehF1tgq2scRXE955MH1FhsS1UixDGodcc9iq",
+          "sol": 0.512
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "CoF1TVMavsQgc4ax5Qbk49uoenifiPXwrd5coehwa6TR",
+          "sol": 1.072
+        },
+        {
+          "addr": "CvYSBrVVkdSrSRK5TJGSgnuQauixedjFEihojfwaBf4X",
+          "sol": 0.331
+        }
+      ]
+    },
+    {
+      "wallet": "8pJ9oCdBaQj3d3KDond9rL98fRchVFZFfgUgk2gzK8Un",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Notecoin(15X)",
+        "Post Quantum Inu(5.2X)"
+      ],
+      "funders": [
+        {
+          "addr": "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
+          "sol": 28.819
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "2z4zarjdQhq5PitFet72KUH62Dxb7rS97rH8ogBcArmX",
+          "sol": 48.535
+        }
+      ]
+    },
+    {
+      "wallet": "44oZGQnn3rvYDoYp3C1Jy2Jh3ZRgy76jXJWT3BKnmEye",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Notecoin(15X)",
+        "ZecTerminal(10X)"
+      ],
+      "funders": [
+        {
+          "addr": "9oynhwhe6TUjBcebCxVEhpLcSkmzs7AXpj9iMgAeKbDS",
+          "sol": 5
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "2TzioPM8G3S2UrHJzpHqE3tpK7sAWdYYnq1g7AQtXDfQ",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Notecoin(15X)",
+        "Clanker(7.7X)"
+      ],
+      "funders": [
+        {
+          "addr": "8uPKF2RMcZ6v68B7kfHdj464MjA9V1hoGSHs7UjVmpqz",
+          "sol": 3.674
+        },
+        {
+          "addr": "4qmmFeb2dzMTBmcEcXpqf1AD6DbzSVcdzgZyBAogeKgx",
+          "sol": 0.722
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "FdDPnpHuxvYfSVJGeUtKGxzK9YWY4XT5g3kj8o8kEyKL",
+          "sol": 4.152
+        },
+        {
+          "addr": "4qmmFeb2dzMTBmcEcXpqf1AD6DbzSVcdzgZyBAogeKgx",
+          "sol": 2.126
+        }
+      ]
+    },
+    {
+      "wallet": "4GCtzCQb6XDWQ7XHhhxjQjHhJz7NeKFL3YcsAsHgFtJq",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Notecoin(15X)",
+        "boids(7.8X)"
+      ],
+      "funders": [
+        {
+          "addr": "9dVSVwrUJfnFqRZ8ChaGExowQbxWBSRgQbtgEQecCkis",
+          "sol": 10
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "9CvVwdSPDjJm24pBtknYwCMoAsD3prWcY6RLQY3Y3sTC",
+          "sol": 5.508
+        },
+        {
+          "addr": "6dPok29D1fTSvD58YyBhHYASuKLeJe2fyh44T9VUdbgG",
+          "sol": 0.675
+        }
+      ]
+    },
+    {
+      "wallet": "8uPKF2RMcZ6v68B7kfHdj464MjA9V1hoGSHs7UjVmpqz",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Notecoin(15X)",
+        "Clanker(7.7X)"
+      ],
+      "funders": [
+        {
+          "addr": "2AceqVfq98aXm6G1Zrw3R3beMgXtoCR3YNEBxmYhwKFp",
+          "sol": 22.441
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "H8sjjvSfYK2vm9NvunE99ZsYrf5GLNMJJmuDsD4GKA1t",
+          "sol": 1.837
+        },
+        {
+          "addr": "FXUuchQjXvYdt1W7LmNNvYPhBXFNPNpdCi58eSKCA66d",
+          "sol": 0.916
+        }
+      ]
+    },
+    {
+      "wallet": "8YGtC27PJ4HSTB4Qi9gUKbenBc6xZBu6wki3zeEGermL",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Solana Genesis(15X)",
+        "boids(7.8X)"
+      ],
+      "funders": [
+        {
+          "addr": "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
+          "sol": 68
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "58eViUGLdM976io2T2Y1ix65GW5QYyy7z8ig8g5Lcsyp",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Solana Genesis(15X)",
+        "Parker(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "8ki679dZgE8ozmGVKBzBbBqqby5CToRfqzAoKYx49aNX",
+          "sol": 3.241
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "6Z91Dgiz9E44bMW11rQuMBjt1NwwPoQGXFNZieGfVtAb",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Solana Genesis(15X)",
+        "The Chosen Cat(7.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns",
+          "sol": 91
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "BCiB8HLTbPXDFwKMyfUMxKXMdVbAGMu5ZKr9Bj3TibKA",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "ZecTerminal(10X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
+          "sol": 41
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "cS4BgybBRnVqqbqQJ6izVvbN5Hm8WtH6HrspcXFpyQ2",
+          "sol": 55.173
+        }
+      ]
+    },
+    {
+      "wallet": "JAunzNqs3bVBcWDjDxfq9rgLzJMCadNXoaCgfzLGMtYs",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Ultron(10X)",
+        "Post Quantum Inu(5.2X)"
+      ],
+      "funders": [
+        {
+          "addr": "AxiomRXZAq1Jgjj9pHmNqVP7Lhu67wLXZJZbaK87TTSk",
+          "sol": 0.133
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "8CvFWU1Hfmy7HkS7eWG2x8EMtQxAzCr7KcukKwspGFwB",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Ultron(10X)",
+        "Post Quantum Inu(5.2X)"
+      ],
+      "funders": [
+        {
+          "addr": "AxiomRXZAq1Jgjj9pHmNqVP7Lhu67wLXZJZbaK87TTSk",
+          "sol": 0.609
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "3JD7zrZVXfGozgaSrnn3GzAcGsHCM5ATazX8EqwJqZWY",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Ultron(10X)",
+        "Post Quantum Inu(5.2X)"
+      ],
+      "funders": [
+        {
+          "addr": "DPqsobysNf5iA9w7zrQM8HLzCKZEDMkZsWbiidsAt1xo",
+          "sol": 7.496
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "u7eMTNtE3VeyW1Wv5G6rzcK8YcnruoioVVjd7EJARwF",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Ultron(10X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "9oynhwhe6TUjBcebCxVEhpLcSkmzs7AXpj9iMgAeKbDS",
+          "sol": 5
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "CZH58u4YinuqCBdGoRpSrAcxJPcFy444zHhatUtCMJ8A",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "boids(7.8X)",
+        "Kekius__Maximusk(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "FkLz4wZTyiHtvUw6cenwS99bnaxgNpEX1Vjn4A36jLZZ",
+          "sol": 45
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "A3ARXDJ1TeKAwQwjS9Nng4TtmQXwWYatKsqNntqZcD5s",
+          "sol": 1
+        },
+        {
+          "addr": "HenZQ517g4qdYRxmSnb8HjkJQupFFDrVsq4btkMHznbn",
+          "sol": 1
+        }
+      ]
+    },
+    {
+      "wallet": "6TvQbZZkEGWgn3S6wELqQ7A18fMGEjeLsr2HDPtTx8X3",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "boids(7.8X)",
+        "Kekius__Maximusk(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "5RFiFidRaWvzvkWdkVAB4GcWB5MeVJ44kL3gG1UE7PKK",
+          "sol": 0.45
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "GeniusR2TGzzYPNaM3N3cg4QosE3QjUMxmwCmw27R3T3",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "boids(7.8X)",
+        "bro(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "9uuLD8TpyxY8k9mQzQj78fW1qur49Xe1esxB98tzeHZS",
+          "sol": 13.614
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "87sjtFJ24PDdyWkxy1SaSN49wNT9gm4poH6ApPVj8gXX",
+          "sol": 0.843
+        },
+        {
+          "addr": "8fE3g6bG4b27fRC8WBEF47RfdpLXfXUyczUWWLFVX8XU",
+          "sol": 0.418
+        }
+      ]
+    },
+    {
+      "wallet": "4tKsNpytub77nNCTtGpmjqjnVzLahaaT5qY14evx42iY",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Oblit(7.3X)",
+        "MIT + NO CLAUDE(7X)"
+      ],
+      "funders": [
+        {
+          "addr": "GPpiHM6ZAseQRfh7otRYtrRqLSJzvnGNmCtwutVNGDg7",
+          "sol": 4
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "HgopEXxUMxGQmUx5QAWaBNWsEjV8642RWpr1RQVq6ro",
+          "sol": 2.9
+        }
+      ]
+    },
+    {
+      "wallet": "Eh4Vq9N1eK9E2fDZ4dup1WzfRChevckN2BscVmLVNL6Z",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Oblit(7.3X)",
+        "MIT + NO CLAUDE(7X)"
+      ],
+      "funders": [
+        {
+          "addr": "DMniCJ6AMuqhbvhAJbYLtUNiXEq58FXTViHxCg2tAhcH",
+          "sol": 3
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "9j24XexuwU7L8eCCre9yHiGLin6xaVun88PQUE9JoT3q",
+          "sol": 0.608
+        },
+        {
+          "addr": "GD33xuKmvKjMLuk3DDyaRTqV2rMPJJVchohY3dyBU4hd",
+          "sol": 0.608
+        }
+      ]
+    },
+    {
+      "wallet": "BkNtyRcu6wqnXxii5dFnRrpBGSjfCWdD8xH7Beuse3C2",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Oblit(7.3X)",
+        "Syrup(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "HK3J9zTFz3qBTNtcja3v9cZmSRfGEM3upXwK6GBuKHrT",
+          "sol": 2
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "FsBGaxR5CpHCgTq8RdzPYz7DF3oZLJWSkRZNnsBDhzn6",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Oblit(7.3X)",
+        "Syrup(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU",
+          "sol": 120.998
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "4RJaZcEFzocmmsZuTdHZFnrNPzcQy4Vs83pKNvcFFbHG",
+          "sol": 1.781
+        },
+        {
+          "addr": "8pfi94SBkJ1GteS61HM97bn98MXHdAdaJr6SQPBbciem",
+          "sol": 1.346
+        }
+      ]
+    },
+    {
+      "wallet": "84UBp52FJZ5xwD5sGUqddzujNUUUAjNzNtLBfVeLXW84",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Oblit(7.3X)",
+        "CatMas(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "6ED9YuJXMRjUCEYWQGbbsy8fXW9ae9WtpDHYGEoKstjV",
+          "sol": 0.5
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "nnnRyjEZEdV5ZptKMcZY3yATUkxZoAV9Ax2y7XWsrZW",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "RYOSHI(7.2X)",
+        "Syrup(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "7QX2XvDcAoE2Mdu4BD9tW9bcR9qCrwYEbSCtn4JYSTsU",
+          "sol": 30
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "nya666pQkP3PzWxi7JngU3rRMHuc7zbLK8c8wxQ4qpT",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "MIT + NO CLAUDE(7X)",
+        "Kekius__Maximusk(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "3F2uT3Yo4AqRi3KnDDjSRq4uSS5xo1DKfurYrLPkXd7G",
+          "sol": 1
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "J9PS5TXaxXDwScB5enHrY4o3FZt87XBMu75eHW5tnWmj",
+          "sol": 0.104
+        },
+        {
+          "addr": "6cqBvomkt9rSdCz6YBZ3NzJRpPrkb2RWFbPWsbUDKpaU",
+          "sol": 0.101
+        }
+      ]
+    },
+    {
+      "wallet": "B39LrkZhEbMpu6GdgYD5v18ZyNChjVzyqm1N9FnNQ4Py",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Doctor Inu(7X)",
+        "Fight(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "AcTHdnyk1h2Y5oVSRtKjTXPueqP2wT8v4juew53EorBn",
+          "sol": 2.98
+        },
+        {
+          "addr": "Ep1JJpDdGYZTnUwX8THqPSVmkvTHBQ2K4qrBEueSKXNu",
+          "sol": 0.282
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "BBQ6yYPAad3wTN5e8jUshryB9eWorKUYftk6pftQZ4J9",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "NETCHY(7X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "FQKZLJeBNmAcruqp51uPFfPb4AABe2nwS4139XxVEzPf",
+          "sol": 53.63
+        },
+        {
+          "addr": "DAZpCDxVG5ruRku7kdWa7k2r9G5cgKxQXB1QpWiUikpy",
+          "sol": 3.14
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "ApYtiYjBE3C6SZkM4rwehvw8c65KDr2X376T3xr9v2Po",
+          "sol": 14.874
+        },
+        {
+          "addr": "CPi4FHKz7Y4f9x395h5Fec2NF6BmQR63iYCAExcWMUwb",
+          "sol": 0.64
+        }
+      ]
+    },
+    {
+      "wallet": "CWryqL8F79bCUPfRMnFHxXpJEyW5TixWe59hEuFXWYnD",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "NETCHY(7X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "6Kkm3ZS5SXJYuMjaaoU3ptB1aLLjBBFGoTF6EPP89sbc",
+          "sol": 3.941
+        },
+        {
+          "addr": "BBQ6yYPAad3wTN5e8jUshryB9eWorKUYftk6pftQZ4J9",
+          "sol": 2.6
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "CPi4FHKz7Y4f9x395h5Fec2NF6BmQR63iYCAExcWMUwb",
+          "sol": 0.584
+        },
+        {
+          "addr": "8wViFntj7148Kw55T6nP9JmRVhJtkWAMZSNZKjq84s7Z",
+          "sol": 0.405
+        }
+      ]
+    },
+    {
+      "wallet": "BtHnhjh8Ta2vGZkrL76AmXMur1ADo3tpRo2kQMe2BCSU",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "NETCHY(7X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "47ZNwr1FtZz2bYRi8idJsk3qhuPmgoT1xUQvN4EjvwQi",
+          "sol": 2.75
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "CPi4FHKz7Y4f9x395h5Fec2NF6BmQR63iYCAExcWMUwb",
+          "sol": 0.189
+        }
+      ]
+    },
+    {
+      "wallet": "DNio5ketGczp2dsB3jJCm3XNsRETaAM87q3YVMPA5F9z",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "NETCHY(7X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "9dx5yqPgfoZkpKHuxa3ihURxF9pw9HcGgXmSN3scgAF7",
+          "sol": 2.603
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "8wViFntj7148Kw55T6nP9JmRVhJtkWAMZSNZKjq84s7Z",
+          "sol": 0.797
+        },
+        {
+          "addr": "CPi4FHKz7Y4f9x395h5Fec2NF6BmQR63iYCAExcWMUwb",
+          "sol": 0.608
+        }
+      ]
+    },
+    {
+      "wallet": "E8B7Edi7khrojzqFgW4iJJ2Lii2jvv9B9kivkwpPfHeq",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "NETCHY(7X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "G2YxRa6wt1qePMwfJzdXZG62ej4qaTC7YURzuh2Lwd3t",
+          "sol": 2.981
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "8wViFntj7148Kw55T6nP9JmRVhJtkWAMZSNZKjq84s7Z",
+          "sol": 0.815
+        },
+        {
+          "addr": "CPi4FHKz7Y4f9x395h5Fec2NF6BmQR63iYCAExcWMUwb",
+          "sol": 0.574
+        }
+      ]
+    },
+    {
+      "wallet": "AbxjhmxSzrw2gRERnUBprWciHyc8sxbHcTHKETwtv3qb",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "NETCHY(7X)",
+        "The Resistance(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "GCnheHbcfsEZu2JkRZWjqnN4PzqiVeDnz8hCjQ1Rbbb1",
+          "sol": 22.137
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "Aben94me5WAdtpAwckhW69p9G2xT35ncvQbYN73UHzcW",
+          "sol": 1.66
+        },
+        {
+          "addr": "34DpvjqgKQyW5YbhzA1zMgkJMJetwSJo6WejMMYujkTK",
+          "sol": 0.158
+        }
+      ]
+    },
+    {
+      "wallet": "uMbrA2D1FfsRhyGtnwZgZCv9BKRbNHYuwXeZf2tgRnh",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Bunkercoin(5.1X)",
+        "Kekius__Maximusk(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "H13ASe44mjrcjV4Yq7TMabuGmmEEp8c83iwa72nLjnV8",
+          "sol": 1
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "GHV9NuE4U86Xej1reF4Tp3Vf8wCZZz8NAetZrEiZjh9d",
+          "sol": 0.1
+        },
+        {
+          "addr": "AwQdFBZiaEwhx424hYBjTgu2BPwyDjA7F888Lm4GVdGJ",
+          "sol": 0.1
+        }
+      ]
+    },
+    {
+      "wallet": "GxhMzqiA6T3Hauh4uQWYBEaxHsKhXGpa9pcj4UZcbt7c",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Bunkercoin(5.1X)",
+        "Kekius__Maximusk(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "8s927nFr7zjUGWk9Eok2pTckSAP2QLQUL5dzAeDhSJ98",
+          "sol": 10
+        }
+      ],
+      "vaults": []
+    },
+    {
+      "wallet": "89ucNf68tJ1dP81qW9CNTW8Rro8GBcWHmg7duutsDfMN",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Syrup(5.1X)",
+        "bro(5X)"
+      ],
+      "funders": [
+        {
+          "addr": "4oJdMkPwjsWSiXmE7qciwpj9FD5qZPGRYJwUdC7jx5YN",
+          "sol": 0.301
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "DRgH6MRNqZnJXEsbBbkvrBY2Be8u2MuQWuM7nK3DZYxX",
+          "sol": 2.368
+        },
+        {
+          "addr": "8eZmjfjsHA26LheifHTqpnd5MPjBhyn4wct6M4MAjSPf",
+          "sol": 0.567
+        }
+      ]
+    },
+    {
+      "wallet": "3qvuM3U5UZPVagL1spxmgVgUvzT3h49gyJZyagxRtqKr",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "coins": [
+        "Syrup(5.1X)",
+        "Kekius__Maximusk(5.1X)"
+      ],
+      "funders": [
+        {
+          "addr": "CAvvAFNRfXDWTTDqwgxb9qSyYT8fTuTXWSFwL7Jsz8vT",
+          "sol": 5
+        }
+      ],
+      "vaults": [
+        {
+          "addr": "Bi3fgAVmwMD9RPLjgrVFsqPdjbQybTFFUmpNEbjagt3e",
+          "sol": 150
+        },
+        {
+          "addr": "VmZ6m4cMPAWoMs8Bq9dqFeRCwLVHDrYUE8AaMWkE3uz",
+          "sol": 0.137
+        }
+      ]
+    }
+  ],
+  "allParentWallets": [
+    "FBvxneTq8dY7WKxj924CseuveWzDL5tN9JuSW3S9nJkN",
+    "GtDfvYGLHM5PfibbjLpzca4RUn7Xf2DhzRdYUniYPqhe",
+    "Fdw2m5S1sHPHn1hvtCpEYSDCadTDQWCMvPgZ8P5EJz75",
+    "5e8vdaXUtrfbSvyf8YpkjqBunK4DpkWtyTCBJNcuAaED",
+    "8NmNgDKZYiqHfB4hgCcg2iYMi6UFcBCsvnatuVBqgZYG",
+    "4QJMipq3LJpzjMedPCUpmhpLxvM6JSb7FaBCfsYu1zte",
+    "8d9aV5LRyFV17xm3EBhaWbXv6vYMF8AerZCPPCN3EAGj",
+    "H985K9EPXwRHxvNv87SF5w6nmF4wL33HbKUXNoWnF55A",
+    "7oT9XnewNoHe4bjh2RfBccpnWw78NWLMrxbfVbTQmXUr",
+    "9obNtb5GyUegcs3a1CbBkLuc5hEWynWfJC6gjz5uWQkE",
+    "7hf1YkZLGvqHtTYHPVfWs2B9rMXtaBPfRB9CGv8TJG1w",
+    "ScrTpQ6TvS21QXbjNB7QLeKrtMqzuJcAvbwYuz67Seb",
+    "nnnv4aNCsHHds4jNgm2iLeJEtyvXnunfP4BZTAcq4SE",
+    "8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU",
+    "EivNUzkB2zs4pYqNYUsWFB1PmT69pQH5tFK8htFVgjpQ",
+    "GyzS5UL4n7YzMC8LbJtPs8KqvMJDP9ois6LcPHyDKyEj",
+    "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
+    "7xKTuimSpkexkKziqfC6V8GcSNHSbrqWY6GBUFrVkDTw",
+    "4S5ybPUmDEf7Wa4Tvsz32YdKW8mkvFNn2VcFZVRq3bMy",
+    "2ck6jLNRR8GFZg5xKfvm15XkdYNxxdwWoAQpWX69bLzQ",
+    "56xbKChaySky7rboNvz9Kf3DRgJYwChQXwLUbrur8MHc",
+    "F16ADXrPetbFRxSreVYogoy4H3fBNuNBvxyjpZDYi61f",
+    "39azUYFWPz3VHgKCf3VChUwbpURdCHRxjWVowf5jUJjg",
+    "J3doSTqjHEqvckDnNGfgjh7N1x9x49gGthCVswPB4JHY",
+    "S6yXknH7SEM8E8HtY9u4S4Efamm6n5Ur26GRmbJZKw1",
+    "jFBKp5P9EtJeeDj9yX6bYAURYnp8P1Kkwv1q4EMvaHB",
+    "iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu",
+    "HwbLrAEXLCZyHTUCu9Zc2c6XE9DTndsHGPmw15yiy7yE",
+    "F6XJTh93VGFcbnf2FJmyR6f3y2HZsav25EeEaZosYouk",
+    "46Zk9VL676HwJTMWrhFTxLdFeP1oL4vsCwRnK9g2HMbj",
+    "4bHUoZY36hmtW1FbJ1XJ5umWmFWXxx9voAe94M8PWNpL",
+    "CoF1TVMavsQgc4ax5Qbk49uoenifiPXwrd5coehwa6TR",
+    "3bxJPvKMehF1tgq2scRXE955MH1FhsS1UixDGodcc9iq",
+    "9oynhwhe6TUjBcebCxVEhpLcSkmzs7AXpj9iMgAeKbDS",
+    "8uPKF2RMcZ6v68B7kfHdj464MjA9V1hoGSHs7UjVmpqz",
+    "4qmmFeb2dzMTBmcEcXpqf1AD6DbzSVcdzgZyBAogeKgx",
+    "9dVSVwrUJfnFqRZ8ChaGExowQbxWBSRgQbtgEQecCkis",
+    "2AceqVfq98aXm6G1Zrw3R3beMgXtoCR3YNEBxmYhwKFp",
+    "8ki679dZgE8ozmGVKBzBbBqqby5CToRfqzAoKYx49aNX",
+    "9BhkaAybG824w5Hk2A1Np22ZwYN74f6kisJtLEK9C6Ns",
+    "AxiomRXZAq1Jgjj9pHmNqVP7Lhu67wLXZJZbaK87TTSk",
+    "DPqsobysNf5iA9w7zrQM8HLzCKZEDMkZsWbiidsAt1xo",
+    "FkLz4wZTyiHtvUw6cenwS99bnaxgNpEX1Vjn4A36jLZZ",
+    "5RFiFidRaWvzvkWdkVAB4GcWB5MeVJ44kL3gG1UE7PKK",
+    "9uuLD8TpyxY8k9mQzQj78fW1qur49Xe1esxB98tzeHZS",
+    "GPpiHM6ZAseQRfh7otRYtrRqLSJzvnGNmCtwutVNGDg7",
+    "DMniCJ6AMuqhbvhAJbYLtUNiXEq58FXTViHxCg2tAhcH",
+    "HK3J9zTFz3qBTNtcja3v9cZmSRfGEM3upXwK6GBuKHrT",
+    "6ED9YuJXMRjUCEYWQGbbsy8fXW9ae9WtpDHYGEoKstjV",
+    "7QX2XvDcAoE2Mdu4BD9tW9bcR9qCrwYEbSCtn4JYSTsU",
+    "3F2uT3Yo4AqRi3KnDDjSRq4uSS5xo1DKfurYrLPkXd7G",
+    "AcTHdnyk1h2Y5oVSRtKjTXPueqP2wT8v4juew53EorBn",
+    "Ep1JJpDdGYZTnUwX8THqPSVmkvTHBQ2K4qrBEueSKXNu",
+    "FQKZLJeBNmAcruqp51uPFfPb4AABe2nwS4139XxVEzPf",
+    "DAZpCDxVG5ruRku7kdWa7k2r9G5cgKxQXB1QpWiUikpy",
+    "6Kkm3ZS5SXJYuMjaaoU3ptB1aLLjBBFGoTF6EPP89sbc",
+    "BBQ6yYPAad3wTN5e8jUshryB9eWorKUYftk6pftQZ4J9",
+    "47ZNwr1FtZz2bYRi8idJsk3qhuPmgoT1xUQvN4EjvwQi",
+    "9dx5yqPgfoZkpKHuxa3ihURxF9pw9HcGgXmSN3scgAF7",
+    "G2YxRa6wt1qePMwfJzdXZG62ej4qaTC7YURzuh2Lwd3t",
+    "GCnheHbcfsEZu2JkRZWjqnN4PzqiVeDnz8hCjQ1Rbbb1",
+    "H13ASe44mjrcjV4Yq7TMabuGmmEEp8c83iwa72nLjnV8",
+    "8s927nFr7zjUGWk9Eok2pTckSAP2QLQUL5dzAeDhSJ98",
+    "4oJdMkPwjsWSiXmE7qciwpj9FD5qZPGRYJwUdC7jx5YN",
+    "CAvvAFNRfXDWTTDqwgxb9qSyYT8fTuTXWSFwL7Jsz8vT"
+  ],
+  "sharedParents": [
+    {
+      "parent": "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
+      "children": [
+        "J4kCBqHSbv7wpAtXPbTLVu1ugeG9oNqoDjyaKzZg8ZeR",
+        "8pJ9oCdBaQj3d3KDond9rL98fRchVFZFfgUgk2gzK8Un",
+        "8YGtC27PJ4HSTB4Qi9gUKbenBc6xZBu6wki3zeEGermL",
+        "BCiB8HLTbPXDFwKMyfUMxKXMdVbAGMu5ZKr9Bj3TibKA"
+      ],
+      "count": 4
+    },
+    {
+      "parent": "8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU",
+      "children": [
+        "5Wd8KYukuAu78apZjEVLvf5GKtDg8j6H2XuJR7sQAS4N",
+        "FsBGaxR5CpHCgTq8RdzPYz7DF3oZLJWSkRZNnsBDhzn6"
+      ],
+      "count": 2
+    },
+    {
+      "parent": "9oynhwhe6TUjBcebCxVEhpLcSkmzs7AXpj9iMgAeKbDS",
+      "children": [
+        "44oZGQnn3rvYDoYp3C1Jy2Jh3ZRgy76jXJWT3BKnmEye",
+        "u7eMTNtE3VeyW1Wv5G6rzcK8YcnruoioVVjd7EJARwF"
+      ],
+      "count": 2
+    },
+    {
+      "parent": "AxiomRXZAq1Jgjj9pHmNqVP7Lhu67wLXZJZbaK87TTSk",
+      "children": [
+        "JAunzNqs3bVBcWDjDxfq9rgLzJMCadNXoaCgfzLGMtYs",
+        "8CvFWU1Hfmy7HkS7eWG2x8EMtQxAzCr7KcukKwspGFwB"
+      ],
+      "count": 2
+    }
+  ],
+  "sharedVaults": [
+    {
+      "vault": "CPi4FHKz7Y4f9x395h5Fec2NF6BmQR63iYCAExcWMUwb",
+      "sources": [
+        "nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA",
+        "BBQ6yYPAad3wTN5e8jUshryB9eWorKUYftk6pftQZ4J9",
+        "CWryqL8F79bCUPfRMnFHxXpJEyW5TixWe59hEuFXWYnD",
+        "BtHnhjh8Ta2vGZkrL76AmXMur1ADo3tpRo2kQMe2BCSU",
+        "DNio5ketGczp2dsB3jJCm3XNsRETaAM87q3YVMPA5F9z",
+        "E8B7Edi7khrojzqFgW4iJJ2Lii2jvv9B9kivkwpPfHeq"
+      ],
+      "count": 6
+    },
+    {
+      "vault": "qokGuFs9ycTVG28TqqHypF3FFb2BS2a2sq2aDGFHF8Z",
+      "sources": [
+        "nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA",
+        "HpmPWQLTGjjAraja35Hx8VzsSGt9JdpGX2NqHW68usd5",
+        "J4kCBqHSbv7wpAtXPbTLVu1ugeG9oNqoDjyaKzZg8ZeR"
+      ],
+      "count": 3
+    },
+    {
+      "vault": "8wViFntj7148Kw55T6nP9JmRVhJtkWAMZSNZKjq84s7Z",
+      "sources": [
+        "CWryqL8F79bCUPfRMnFHxXpJEyW5TixWe59hEuFXWYnD",
+        "DNio5ketGczp2dsB3jJCm3XNsRETaAM87q3YVMPA5F9z",
+        "E8B7Edi7khrojzqFgW4iJJ2Lii2jvv9B9kivkwpPfHeq"
+      ],
+      "count": 3
+    },
+    {
+      "vault": "J9PS5TXaxXDwScB5enHrY4o3FZt87XBMu75eHW5tnWmj",
+      "sources": [
+        "9wNmyCwjB7Sj2YPchDb8xSMKmh7qC1PAac5GjizHzVUK",
+        "nya666pQkP3PzWxi7JngU3rRMHuc7zbLK8c8wxQ4qpT"
+      ],
+      "count": 2
+    },
+    {
+      "vault": "5834FDP4PRV6MNw51QKA4ydssEMiCKgCjPN2tUcUgFYH",
+      "sources": [
+        "2WHffNoscwYWCaVMP1vX9hCfU66e1AYgBByAoAHFLeZH",
+        "4Aktn51cRBEYXMrn2SDACPwXrKyz5oyXh4EUhCdiCjcG"
+      ],
+      "count": 2
+    },
+    {
+      "vault": "2JtDVXC4go6D6TvGms5nwpoYYMnVfwxfTKukqH6Bk11Y",
+      "sources": [
+        "J4kCBqHSbv7wpAtXPbTLVu1ugeG9oNqoDjyaKzZg8ZeR",
+        "2aJBhJTHdRSPhxBTWN7dbpeY1ygfx7ASrPaJRaFnLJ3n"
+      ],
+      "count": 2
+    },
+    {
+      "vault": "6cqBvomkt9rSdCz6YBZ3NzJRpPrkb2RWFbPWsbUDKpaU",
+      "sources": [
+        "4Aktn51cRBEYXMrn2SDACPwXrKyz5oyXh4EUhCdiCjcG",
+        "nya666pQkP3PzWxi7JngU3rRMHuc7zbLK8c8wxQ4qpT"
+      ],
+      "count": 2
+    }
+  ],
+  "allRepeatCount": 74
+}

@@ -1,0 +1,448 @@
+import fs from "node:fs";
+import http from "node:http";
+import { scoreSignal } from "./scorer.mjs";
+
+// Load local .env if present (Render injects env vars directly)
+if (fs.existsSync("./.env")) {
+  for (const line of fs.readFileSync("./.env", "utf8").split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
+  }
+}
+
+const PORT = parseInt(process.env.PORT || "3000", 10);
+const HELIUS_KEY = process.env.HELIUS_API_KEY || "";
+const BOT_TOKEN = process.env.ALERT_BOT_TOKEN || "";
+const CHAT_ID = process.env.ALERT_CHAT_ID || "";
+const SELF_URL = process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL || "";
+
+const CHANNEL = "solearlytrending";
+const TG_POLL_MS = 5000;                    // Fast 5s channel check
+const PING_INTERVAL_MS = 5 * 60 * 1000;     // 5-minute keep-alive self-ping
+const FAST_WINDOW_MS = 5 * 60 * 1000;       // 5m = FAST cluster
+const SLOW_WINDOW_MS = 6 * 60 * 60 * 1000;  // 6h = SLOW accumulation cluster
+
+const EXCLUDE_CEX_PLATFORM = new Set([
+  "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV",
+  "AxiomRXZAq1Jgjj9pHmNqVP7Lhu67wLXZJZbaK87TTSk",
+]);
+const IGNORE_MINTS = new Set([
+  "So11111111111111111111111111111111111111112",
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+]);
+
+// Load Smart Cluster DB
+const db = JSON.parse(fs.readFileSync("./data/smart_cluster_db.json", "utf8"));
+const WALLET_META = new Map();
+const EARLY_SMART = new Set();
+const PARENT_VAULT = new Set();
+
+for (const w of db.earlySmartWallets || []) {
+  WALLET_META.set(w.wallet, { role: "SMART", wins: w.wins, losses: w.losses });
+  EARLY_SMART.add(w.wallet);
+}
+for (const p of db.sharedParents || []) {
+  if (!EXCLUDE_CEX_PLATFORM.has(p.parent)) {
+    PARENT_VAULT.add(p.parent);
+    if (!WALLET_META.has(p.parent)) WALLET_META.set(p.parent, { role: "PARENT", wins: p.count, losses: 0 });
+  }
+}
+for (const v of db.sharedVaults || []) {
+  if (!EXCLUDE_CEX_PLATFORM.has(v.vault)) {
+    PARENT_VAULT.add(v.vault);
+    if (!WALLET_META.has(v.vault)) WALLET_META.set(v.vault, { role: "VAULT", wins: v.count, losses: 0 });
+  }
+}
+for (const p of db.allParentWallets || []) {
+  if (!EXCLUDE_CEX_PLATFORM.has(p)) PARENT_VAULT.add(p);
+}
+const WATCH_LIST = [...WALLET_META.keys()];
+
+// Runtime stats & memory
+const startedAt = Date.now();
+const stats = {
+  wsSubscribed: 0,
+  wsTotal: WATCH_LIST.length,
+  wsReconnects: 0,
+  lastPollAt: null,
+  lastPingAt: null,
+  alertsSent: 0,
+  tgSignalsSeen: 0,
+  wsBuysSeen: 0,
+};
+
+const tokenMemory = new Map(); // CA -> { firstTsMs, lastTsMs, firstPriceUsd, symbol, buyers: { wallet: meta } }
+const seenMsgIds = new Set();
+const seenSigs = new Set();
+const recentTimestamps = [];
+
+async function sendTelegram(text) {
+  if (!BOT_TOKEN || !CHAT_ID) return false;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: CHAT_ID, text, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const d = await r.json();
+    if (d.ok) stats.alertsSent++;
+    return d.ok;
+  } catch (e) {
+    console.error("TG send err:", e.message);
+    return false;
+  }
+}
+
+async function fetchDexPrice(ca) {
+  try {
+    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, {
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const pair = (d.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+    if (!pair) return null;
+    return {
+      priceUsd: parseFloat(pair.priceUsd) || null,
+      symbol: pair.baseToken?.symbol || "?",
+      buys5m: pair.txns?.m5?.buys ?? 0,
+      sells5m: pair.txns?.m5?.sells ?? 0,
+      pairUrl: pair.url || `https://dexscreener.com/solana/${ca}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function fmtGap(ms) {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m`;
+  return `${Math.floor(min / 60)}h ${min % 60}m`;
+}
+
+async function handleSmartBuy(wallet, ca, tsMs) {
+  if (IGNORE_MINTS.has(ca)) return;
+  stats.wsBuysSeen++;
+  const meta = WALLET_META.get(wallet) || { role: "SMART", wins: 0, losses: 0 };
+
+  let rec = tokenMemory.get(ca);
+  if (!rec || tsMs - rec.lastTsMs > SLOW_WINDOW_MS) {
+    rec = { firstTsMs: tsMs, lastTsMs: tsMs, firstPriceUsd: null, symbol: "?", buyers: {} };
+    tokenMemory.set(ca, rec);
+  }
+  const already = Boolean(rec.buyers[wallet]);
+  rec.buyers[wallet] = { tsMs, ...meta };
+  rec.lastTsMs = tsMs;
+  if (already) return;
+
+  const dex = await fetchDexPrice(ca);
+  if (dex?.symbol && rec.symbol === "?") rec.symbol = dex.symbol;
+  if (dex?.priceUsd && rec.firstPriceUsd === null) rec.firstPriceUsd = dex.priceUsd;
+
+  const count = Object.keys(rec.buyers).length;
+  const gapMs = tsMs - rec.firstTsMs;
+  const ratio = dex?.priceUsd && rec.firstPriceUsd ? dex.priceUsd / rec.firstPriceUsd : null;
+
+  let safety = "NEUTRAL";
+  if (ratio !== null) {
+    if (ratio <= 1.35) safety = "🔥 GOLD (near 1st buy)";
+    else if (ratio <= 2.5) safety = "🟡 MOVING (1.35x-2.5x)";
+    else safety = "⚠️ LATE (>2.5x already)";
+  }
+
+  if (count >= 2) {
+    const type = gapMs <= FAST_WINDOW_MS ? "⚡ FAST CLUSTER" : "🐢 SLOW CLUSTER";
+    const msg =
+      `${type} (${count} wallets | gap ${fmtGap(gapMs)})\n` +
+      `Token: ${rec.symbol}\n` +
+      `Entry: ${safety}\n` +
+      `Latest: ${wallet.slice(0, 6)}.. (${meta.role} ${meta.wins}W/${meta.losses}L)\n` +
+      `CA: ${ca}\n` +
+      (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${ca}`);
+    console.log(`\n${msg}\n`);
+    await sendTelegram(msg);
+  } else {
+    console.log(`[1st Buy] ${rec.symbol} | ${wallet.slice(0, 6)}.. (${meta.role}) | ${ca.slice(0, 10)}..`);
+  }
+}
+
+async function inspectSignature(wallet, sig) {
+  if (seenSigs.has(sig) || !HELIUS_KEY) return;
+  seenSigs.add(sig);
+  if (seenSigs.size > 6000) {
+    const keep = [...seenSigs].slice(-3000);
+    seenSigs.clear();
+    keep.forEach((s) => seenSigs.add(s));
+  }
+  try {
+    const r = await fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "getTransaction",
+        params: [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 }],
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return;
+    const d = await r.json();
+    const tx = d.result;
+    if (!tx || tx.meta?.err) return;
+
+    const pre = new Map();
+    for (const b of tx.meta.preTokenBalances || []) {
+      if (b.owner === wallet) pre.set(b.mint, parseFloat(b.uiTokenAmount?.uiAmountString || "0"));
+    }
+    const tsMs = tx.blockTime ? tx.blockTime * 1000 : Date.now();
+    for (const b of tx.meta.postTokenBalances || []) {
+      if (b.owner !== wallet || IGNORE_MINTS.has(b.mint)) continue;
+      if (parseFloat(b.uiTokenAmount?.uiAmountString || "0") > (pre.get(b.mint) || 0)) {
+        await handleSmartBuy(wallet, b.mint, tsMs);
+      }
+    }
+  } catch {}
+}
+
+function connectHeliusWS() {
+  if (!HELIUS_KEY) return;
+  const ws = new WebSocket(`wss://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`);
+  const subToWallet = new Map();
+  const pendingReq = new Map();
+  let nextId = 1;
+  stats.wsSubscribed = 0;
+
+  ws.addEventListener("open", () => {
+    console.log(`[WS] Connected! Subscribing to ${WATCH_LIST.length} wallets...`);
+    for (const w of WATCH_LIST) {
+      const id = nextId++;
+      pendingReq.set(id, w);
+      ws.send(JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        method: "logsSubscribe",
+        params: [{ mentions: [w] }, { commitment: "confirmed" }],
+      }));
+    }
+  });
+
+  ws.addEventListener("message", async (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.id && pendingReq.has(msg.id)) {
+      const w = pendingReq.get(msg.id);
+      pendingReq.delete(msg.id);
+      if (typeof msg.result === "number") {
+        subToWallet.set(msg.result, w);
+        stats.wsSubscribed++;
+        if (stats.wsSubscribed === WATCH_LIST.length) {
+          console.log(`[WS] ALL ${stats.wsSubscribed}/${WATCH_LIST.length} wallets LIVE (~0.4s latency)!`);
+        }
+      }
+      return;
+    }
+    if (msg.method === "logsNotification") {
+      const w = subToWallet.get(msg.params?.subscription);
+      const val = msg.params?.result?.value;
+      if (w && val?.signature && !val.err) await inspectSignature(w, val.signature);
+    }
+  });
+
+  ws.addEventListener("error", (e) => console.error("[WS] Error:", e.message || e));
+  ws.addEventListener("close", () => {
+    stats.wsReconnects++;
+    stats.wsSubscribed = 0;
+    console.log("[WS] Closed — reconnecting in 3s...");
+    setTimeout(connectHeliusWS, 3000);
+  });
+}
+
+// --- Telegram @solearlytrending Channel Scorer ---
+function decodeEntities(s) {
+  return s
+    .replace(/&lrm;|&rlm;|\u200e|\u200f/gi, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0*39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
+}
+function parseMoney(str) {
+  if (!str) return null;
+  const m = str.replace(/,/g, "").match(/\$?\s*([\d.]+)\s*([KMB])?/i);
+  if (!m) return null;
+  let val = parseFloat(m[1]);
+  const u = (m[2] || "").toUpperCase();
+  if (u === "K") val *= 1e3;
+  else if (u === "M") val *= 1e6;
+  else if (u === "B") val *= 1e9;
+  return Number.isFinite(val) ? val : null;
+}
+function parsePct(str) {
+  const m = str?.match(/([\d.]+)\s*%/);
+  return m ? parseFloat(m[1]) : null;
+}
+function extractCA(links) {
+  for (const l of links) {
+    const m =
+      l.href.match(/soulterminal\.ai\/token\/([1-9A-HJ-NP-Za-km-z]{32,48})/) ||
+      l.href.match(/solscan\.io\/token\/([1-9A-HJ-NP-Za-km-z]{32,48})/) ||
+      l.href.match(/start=(?:15_etb_|ets_|fakevol_|ivb_bundle_|[a-z_]+_)([1-9A-HJ-NP-Za-km-z]{32,48})/);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function parseEntry(chunk) {
+  const id = parseInt(chunk.match(/^(\d+)"/)?.[1] || "", 10);
+  if (!Number.isFinite(id)) return null;
+  const time = chunk.match(/<time datetime="([^"]+)"/)?.[1] || null;
+  const rawHtml = chunk.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/)?.[1] || "";
+  const links = [...rawHtml.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => ({
+    href: decodeEntities(m[1]),
+    label: decodeEntities(m[2].replace(/<[^>]+>/g, "")).trim(),
+  }));
+  const t = decodeEntities(rawHtml.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")).trim();
+  if (!t.includes("New Trending") || !t.includes("MC:")) return { id, skip: true };
+  const ca = extractCA(links);
+  if (!ca) return { id, skip: true };
+
+  const tokenName = (t.split("\n")[0] || "").replace(/^[^\w\u4e00-\u9fff$]*/u, "").replace(/\s*New Trending.*$/i, "").trim();
+  const secOk = (t.match(/Security:\s*([^\n]+)/i)?.[1] || "").includes("✅") ? 1 : 0;
+  const hasX = links.some((l) => l.label === "X" || /x\.com|twitter\.com/i.test(l.href)) ? 1 : 0;
+  const hasWeb = links.some((l) => l.label === "WEB") ? 1 : 0;
+  const hasTG = links.some((l) => l.label === "TG") ? 1 : 0;
+  const mcMatch = (t.match(/MC:\s*([^\n]+)/i)?.[1] || "").match(/\$[\d.,]+[KMB]?/gi) || [];
+  const mc = parseMoney(mcMatch[0]);
+  const athMc = parseMoney(mcMatch[1]);
+  const liq = parseMoney(t.match(/Liq:\s*(\$[\d.,]+[KMB]?)/i)?.[1]);
+  const vol1h = parseMoney(t.match(/Vol:\s*(?:1h:\s*)?(\$[\d.,]+[KMB]?)/i)?.[1]);
+  const bundleCurrPct = parseFloat(t.match(/Bundles:\s*\d+\s*•\s*[\d.]+%\s*→\s*([\d.]+)%/i)?.[1] || "0");
+  const f20Idx = t.indexOf("First 20:");
+  let first20Pct = null, first20DevPct = 0, mapDev = 0;
+  if (f20Idx >= 0) {
+    const sl = t.slice(f20Idx).split("\n");
+    first20Pct = parsePct(sl[0]?.match(/First 20:\s*([\d.]+%)/i)?.[1]);
+    first20DevPct = parsePct(sl[0]?.match(/🛠\s*([\d.]+%)/)?.[1]) ?? 0;
+    mapDev = ((sl[1] || "") + (sl[2] || "")).split("🛠").length - 1;
+  }
+  const devMatch = t.match(/Dev:\s*([\d.]+)\s*SOL\s*\|\s*([\d.]+)%/i);
+  const devSol = devMatch ? parseFloat(devMatch[1]) : null;
+  const devSoldPct = parsePct(t.match(/Sold:\s*([\d.]+%)/i)?.[1]);
+  const devBundledPct = parsePct(t.match(/Bundled:\s*([\d.]+%)/i)?.[1]);
+  const devAirdropsPct = parsePct(t.match(/Airdrops:\s*([\d.]+%)/i)?.[1]);
+  const dt = new Date(time);
+  const tsMs = dt.getTime();
+  const callsLast30m = recentTimestamps.filter((x) => tsMs - x <= 30 * 60000 && x < tsMs).length;
+
+  return {
+    id, time, tsMs, utcHour: dt.getUTCHours(), tokenName, ca, secOk,
+    socialCount: hasX + hasWeb + hasTG, mc, athMc, liq, vol1h,
+    bundleCurrPct, first20Pct, first20DevPct, mapDev,
+    devSol, devBundledPct, devSoldPct, devAirdropsPct,
+    mcAthRatio: mc && athMc && athMc > 0 ? mc / athMc : null,
+    volLiqRatio: liq && vol1h ? vol1h / liq : null,
+    callsLast30m,
+  };
+}
+
+let seeded = false;
+async function pollChannel() {
+  try {
+    const r = await fetch(`https://t.me/s/${CHANNEL}`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) return;
+    const html = await r.text();
+    stats.lastPollAt = new Date().toISOString();
+    const chunks = html.split(`data-post="${CHANNEL}/`).slice(1);
+
+    for (const c of chunks) {
+      const sig = parseEntry(c);
+      if (!sig || seenMsgIds.has(sig.id)) continue;
+      seenMsgIds.add(sig.id);
+      if (sig.skip) continue;
+      recentTimestamps.push(sig.tsMs);
+      if (!seeded) continue; // Don't spam old posts on startup!
+
+      stats.tgSignalsSeen++;
+      const { score, tier, reasons } = scoreSignal(sig);
+      const mem = tokenMemory.get(sig.ca);
+      const memCount = mem ? Object.keys(mem.buyers).length : 0;
+
+      if (tier === "HIGH" && memCount >= 1) {
+        const dex = await fetchDexPrice(sig.ca);
+        const msg =
+          `🔥 ULTRA SIGNAL (Score ${score}/100 | Cluster ${memCount})\n` +
+          `${sig.tokenName}\n` +
+          `MC: $${((sig.mc || 0) / 1000).toFixed(1)}K | Liq: $${((sig.liq || 0) / 1000).toFixed(1)}K\n` +
+          `CA: ${sig.ca}\n` +
+          `Why: ${reasons.slice(0, 5).join(", ")}\n` +
+          (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${sig.ca}`);
+        console.log(`\n${msg}\n`);
+        await sendTelegram(msg);
+      }
+    }
+    seeded = true;
+    if (seenMsgIds.size > 3000) {
+      const keep = [...seenMsgIds].slice(-1500);
+      seenMsgIds.clear();
+      keep.forEach((id) => seenMsgIds.add(id));
+    }
+  } catch {}
+}
+
+// --- Cleanup expired tokenMemory every 15 mins ---
+setInterval(() => {
+  const now = Date.now();
+  for (const [ca, rec] of tokenMemory.entries()) {
+    if (now - rec.lastTsMs > SLOW_WINDOW_MS) tokenMemory.delete(ca);
+  }
+}, 15 * 60 * 1000);
+
+// --- HTTP Server for Render + Health Check ---
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({
+    ok: true,
+    service: "solana-smart-cluster-bot",
+    uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+    clusterCoinsTracked: tokenMemory.size,
+    ...stats,
+  }));
+});
+
+server.listen(PORT, "0.0.0.0", async () => {
+  console.log(`[HTTP] Listening on :${PORT} | Self-Ping URL: ${SELF_URL || "(not set yet)"}`);
+  console.log(`[BOOT] Watching ${WATCH_LIST.length} wallets | Telegram: ${BOT_TOKEN && CHAT_ID ? "ON" : "OFF"}`);
+
+  // Start Helius WebSocket + Fast Channel Poller
+  connectHeliusWS();
+  await pollChannel();
+  setInterval(pollChannel, TG_POLL_MS);
+
+  // 5-Minute Keep-Alive Self-Ping (keeps Render free tier awake 24/7!)
+  setInterval(async () => {
+    const target = SELF_URL ? `${SELF_URL.replace(/\/$/, "")}/health` : `http://127.0.0.1:${PORT}/health`;
+    try {
+      await fetch(target, { signal: AbortSignal.timeout(10000) });
+      stats.lastPingAt = new Date().toISOString();
+      console.log(`[PING] 5m keep-alive OK -> ${target}`);
+    } catch (e) {
+      console.error("[PING] err:", e.message);
+    }
+  }, PING_INTERVAL_MS);
+
+  if (process.env.SEND_BOOT_PING === "1") {
+    await sendTelegram(`🚀 Solana Smart-Cluster Bot LIVE on Render!\nWatching ${WATCH_LIST.length} wallets (~0.4s WS) + @${CHANNEL} (5s).\n5-min keep-alive ping: ACTIVE ✅`);
+  }
+});

@@ -1,0 +1,1055 @@
+{
+  "generatedAt": "2026-12-27T08:24:18.159Z",
+  "source": "rugcheck_full_report_top20",
+  "winScanned": 56,
+  "loseScanned": 56,
+  "caveat": "Current top holders snapshot (survivor/post-pump bias possible) — validate forward in live_watcher.mjs!",
+  "smartWallets": [
+    {
+      "wallet": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "wins": 8,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "KolMas(25X)",
+        "Pilly(7X)",
+        "Magic Cat(7X)",
+        "Trilly(5.1X)",
+        "Fight(5X)",
+        "Model 7(5X)",
+        "Game Of Thrones Coin(5X)",
+        "PIE(5X)"
+      ]
+    },
+    {
+      "wallet": "APUnpSv4HDpNPfed4dPqAnz75REWYbM5vTHaTnApLe1P",
+      "wins": 5,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Notecoin(15X)",
+        "Solana Genesis(15X)",
+        "Post Quantum Inu(5.2X)",
+        "Syrup(5.1X)",
+        "Everpair(5X)"
+      ]
+    },
+    {
+      "wallet": "BNyVKizMyndX9Eo3fdqUpcbpqadzDFXiMkJJX38RT5qe",
+      "wins": 4,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "KolMas(25X)",
+        "ZecTerminal(10X)",
+        "Licet(5.1X)",
+        "Replicators(5.1X)"
+      ]
+    },
+    {
+      "wallet": "mP4tnNkwAtRLpSZG5CqcH3CVPJHgVw7XH3j6YRyayQP",
+      "wins": 4,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(7X)",
+        "Blasted Cash(7X)",
+        "bro(5X)",
+        "Everpair(5X)"
+      ]
+    },
+    {
+      "wallet": "5quywfSNAbL1sFQiT5Dyy7MHaA65eFdeQmGhQiTR8FoV",
+      "wins": 4,
+      "losses": 1,
+      "winRate": 80,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "Pilly(5.8X)",
+        "Bitcoin Classic(5.4X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "FSUXyUKbTJ4A5Ccz5M6Uo4J2myc3RsDKTPU9vZwyeXru",
+      "wins": 4,
+      "losses": 2,
+      "winRate": 66.7,
+      "winNames": [
+        "tapp(40X)",
+        "JellyTerminal(25X)",
+        "korvane(5.1X)",
+        "Honke(5X)"
+      ]
+    },
+    {
+      "wallet": "C5FuhpiezHH6b1bR7eSF5fT4dNsEMzwNcEVvpKggXJq1",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "tapp(40X)",
+        "FreenetOrg(10X)",
+        "Oblit(7.3X)"
+      ]
+    },
+    {
+      "wallet": "DwLPvtoW6tTadfPL1xFWwyUdyndW8Q3jxg2dV1N7iTw2",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "Anonymous Ant(7.1X)",
+        "Dough(7X)"
+      ]
+    },
+    {
+      "wallet": "EPxofPZNiWCJBshwZ7ZMEB5LgC6kMjJqsgbEuEprM5cL",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana 2099(10X)",
+        "Greatest Of All Tech(10X)",
+        "Replicators(5.1X)"
+      ]
+    },
+    {
+      "wallet": "FRT8YuLJ9q8PPX2o4RUiJ9hWL427hNmMJ2M6JdgGgzwK",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "boids(7.8X)",
+        "Oblit(7.3X)",
+        "MIT + NO CLAUDE(7X)"
+      ]
+    },
+    {
+      "wallet": "FkBdvfbwajCxBmdxZK4at3ZAqmvEG5iZvLw67BijUofE",
+      "wins": 3,
+      "losses": 1,
+      "winRate": 75,
+      "winNames": [
+        "Pilly(5.8X)",
+        "Bitcoin Classic(5.4X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "BGzLYcFcUZkW5GPZZAYK4Jxyf1W7aigyHQbvmKsQeeuq",
+      "wins": 3,
+      "losses": 1,
+      "winRate": 75,
+      "winNames": [
+        "Model 7(5X)",
+        "Merry Christmas(5X)",
+        "Game Of Thrones Coin(5X)"
+      ]
+    },
+    {
+      "wallet": "EFAmoHKE5YekcoJHtLBenfGjcRQeG18T1ngBUxGwBsie",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "NETCHY(7X)"
+      ]
+    },
+    {
+      "wallet": "Gy8xCgDuZYHx16Ww6Kqi6fYZMuuMcShekdCC5EZ42CZu",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "Racct(5.1X)"
+      ]
+    },
+    {
+      "wallet": "8eit24TeUwbpb8XMFS3PRrJBXZt2Udvh18y1CHgar1fg",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "Racct(5.1X)"
+      ]
+    },
+    {
+      "wallet": "9BMzTpSo4URse1oN666pmexhdjpU1vA5p7LtroCFQdLU",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(15X)",
+        "NETCHY(7X)"
+      ]
+    },
+    {
+      "wallet": "BJ9MifAF9ZpXH3VzAgqipZPBKMcBHkdmeiUKPESmuuhQ",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(15X)",
+        "Greatest Of All Tech(10X)"
+      ]
+    },
+    {
+      "wallet": "BWKXWiZxojDP5WstxjMBwD1aqmqvHdkww3myvoCiodGL",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MonkeyCoin(15X)",
+        "Greatest Of All Tech(10X)"
+      ]
+    },
+    {
+      "wallet": "81VPHgkL4GDTVbKLXxqMDdCFwTLCgQXWgJFiJ7pekEFi",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Notecoin(15X)",
+        "Post Quantum Inu(5.2X)"
+      ]
+    },
+    {
+      "wallet": "GZXbxiJ8N1Azb5wWpTKDH9THQHoebUbgRXc6Jwe4egTN",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Notecoin(15X)",
+        "Replicators(5.1X)"
+      ]
+    },
+    {
+      "wallet": "EK8qMX4SWb8S5qud8SdrScFqnyEUsh9r7UBxKt9dTZKo",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "Everpair(5X)"
+      ]
+    },
+    {
+      "wallet": "CQCzMXSRwFPhK2y2CQjsUwTv7CTnVVo1UzBoErQbEJx4",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "RYOSHI(7.2X)"
+      ]
+    },
+    {
+      "wallet": "8iJD5Tc4Qb7LLWubrQnA2KxNxy72wxVufuM5ki4PvDJt",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "Syrup(5.1X)"
+      ]
+    },
+    {
+      "wallet": "4hiobwqgBaYwZjxpfb2VzgNkUoJtvA42D7k7FGkhmw2Q",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Between Breaths(10X)",
+        "Syrup(5.1X)"
+      ]
+    },
+    {
+      "wallet": "3Nooqk9mQoUPUBnGvHAoMPb6GqDSkVZR8YGdUE3j2g8z",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Greatest Of All Tech(10X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "boids(7.8X)",
+        "NETCHY(7X)"
+      ]
+    },
+    {
+      "wallet": "5tfZgNGXCfuLcv5aV46tTaru43LLnzD9AmNam1Q2zvn",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "boids(7.8X)",
+        "MIT + NO CLAUDE(7X)"
+      ]
+    },
+    {
+      "wallet": "9bGowR83rZH7C7CG5UNxHjKNgKoDPJQqQAuuBZi4dNGc",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "The Chosen Cat(7.1X)",
+        "bankrupt.exe(5X)"
+      ]
+    },
+    {
+      "wallet": "3JPXraJd7E5t9SRA9j3PKuDpckXs1M8mZzRN8WX7BxP4",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "Kekius__Maximusk(5.1X)"
+      ]
+    },
+    {
+      "wallet": "9mNdTGr1mw5KkFBwdBXXdYDWsHDsG6pruQFNqwuPBRxj",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "GNK5wwYHzBUUpJPzPbZJ8owZVgEy6pmtfkd2QwM27PG6",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "Kekius__Maximusk(5.1X)"
+      ]
+    },
+    {
+      "wallet": "6DGahjNa4mTuhEzhdDDzTvXYAComSFAhXXoGKSv6wnjN",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "The Resistance(5X)"
+      ]
+    },
+    {
+      "wallet": "mimiiwpiD8yf5Z8TfgiJzXTCAwKDtGumJiJCW6cmJdp",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(7X)",
+        "Merry Christmas(5X)"
+      ]
+    },
+    {
+      "wallet": "AqvYRT9teuhDwZXtixesYnYsKH6EfpMuHr1hV1g5nydX",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Magic Cat(7X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "JDWJWWaTj7Jy1Ds23Pk4qdqQQhcQFdsLt2FEmPhwFXVM",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Magic Cat(7X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "BnriGgFksuDAmFpz4vzxrxJchSGM1U73f3KZxBh6KbYJ",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(5.8X)",
+        "Post Quantum Inu(5.2X)"
+      ]
+    },
+    {
+      "wallet": "2swnaYGW9RdbyGXCZ1qvoCDQMB9GL1gAUbDTGajZv2Px",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Bunkercoin(5.1X)",
+        "Syrup(5.1X)"
+      ]
+    },
+    {
+      "wallet": "35dszeQQQzkMvjcmyrPWPnN5ZyK9ZjYkNp9kKXZWMvji",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Trilly(5.1X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "4QggmNxJJGi532xg2sP1Gqqf3qsxiTt8BoufXHRduJC1",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Replicators(5.1X)",
+        "Ladder(5X)"
+      ]
+    },
+    {
+      "wallet": "G7PsmCHV5CEk7ry5fvBnZUgivQHkExnnES5yZzt3e3pb",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Parker(5X)",
+        "Ladder(5X)"
+      ]
+    },
+    {
+      "wallet": "3JwbGtjp7ajCYSzKrvgbHGyH2pZgLRykNTctYFeEtouS",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Parker(5X)",
+        "bro(5X)"
+      ]
+    },
+    {
+      "wallet": "DdM1tyCdoEyoxYYmGMjdf5rRPcpmj3UzZTpE7ScuTf7d",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "Pilly(15X)",
+        "bankrupt.exe(5X)"
+      ]
+    },
+    {
+      "wallet": "MXq84UUZb3crrYJfx5oWAzjHd3nsaASf1JB5epfebYJ",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "Solana 2099(10X)",
+        "Ladder(5X)"
+      ]
+    },
+    {
+      "wallet": "BxoStxD8QQUbHrmftKfbxW4tR14gU4B5mZjkSqufSUwd",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "bro(5X)"
+      ]
+    },
+    {
+      "wallet": "71U6Gu5mjHVhD1EjaTdDiEbpqNAeibxbAFhN2yxjA86z",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "Syrup(5.1X)",
+        "bro(5X)"
+      ]
+    }
+  ],
+  "repeatCreators": [
+    {
+      "creator": "Gn6NbX4dTyXrVLjSkd2Virq4iNfxtqz2JBG8iDNWdf8G",
+      "wins": 2,
+      "losses": 0,
+      "names": [
+        "KolMas(25X)",
+        "Trilly(5.1X)"
+      ]
+    }
+  ],
+  "allRepeat": [
+    {
+      "wallet": "BM9CcyErJcu2mjrFvUsRRrD3snGeHDDVirJLvL6EjvMN",
+      "wins": 13,
+      "losses": 18,
+      "winRate": 41.9,
+      "winNames": [
+        "The Last Polar Bear(30X)",
+        "Solana Genesis(15X)",
+        "ZecTerminal(10X)",
+        "Solana 2099(10X)",
+        "RYOSHI(7.2X)",
+        "NETCHY(7X)",
+        "Bitcoin Classic(5.4X)",
+        "Post Quantum Inu(5.2X)",
+        "Syrup(5.1X)",
+        "korvane(5.1X)",
+        "CatMas(5X)",
+        "Everpair(5X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn",
+      "wins": 8,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "KolMas(25X)",
+        "Pilly(7X)",
+        "Magic Cat(7X)",
+        "Trilly(5.1X)",
+        "Fight(5X)",
+        "Model 7(5X)",
+        "Game Of Thrones Coin(5X)",
+        "PIE(5X)"
+      ]
+    },
+    {
+      "wallet": "APUnpSv4HDpNPfed4dPqAnz75REWYbM5vTHaTnApLe1P",
+      "wins": 5,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Notecoin(15X)",
+        "Solana Genesis(15X)",
+        "Post Quantum Inu(5.2X)",
+        "Syrup(5.1X)",
+        "Everpair(5X)"
+      ]
+    },
+    {
+      "wallet": "7CLzVtmwaUvSFoxT5tvpWZEyFe1kP14mWcQofb8FYWE5",
+      "wins": 5,
+      "losses": 11,
+      "winRate": 31.3,
+      "winNames": [
+        "KolMas(25X)",
+        "Pilly(7X)",
+        "Fight(5X)",
+        "Model 7(5X)",
+        "Merry Christmas(5X)"
+      ]
+    },
+    {
+      "wallet": "BNyVKizMyndX9Eo3fdqUpcbpqadzDFXiMkJJX38RT5qe",
+      "wins": 4,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "KolMas(25X)",
+        "ZecTerminal(10X)",
+        "Licet(5.1X)",
+        "Replicators(5.1X)"
+      ]
+    },
+    {
+      "wallet": "mP4tnNkwAtRLpSZG5CqcH3CVPJHgVw7XH3j6YRyayQP",
+      "wins": 4,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(7X)",
+        "Blasted Cash(7X)",
+        "bro(5X)",
+        "Everpair(5X)"
+      ]
+    },
+    {
+      "wallet": "5quywfSNAbL1sFQiT5Dyy7MHaA65eFdeQmGhQiTR8FoV",
+      "wins": 4,
+      "losses": 1,
+      "winRate": 80,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "Pilly(5.8X)",
+        "Bitcoin Classic(5.4X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "FSUXyUKbTJ4A5Ccz5M6Uo4J2myc3RsDKTPU9vZwyeXru",
+      "wins": 4,
+      "losses": 2,
+      "winRate": 66.7,
+      "winNames": [
+        "tapp(40X)",
+        "JellyTerminal(25X)",
+        "korvane(5.1X)",
+        "Honke(5X)"
+      ]
+    },
+    {
+      "wallet": "9UnZnrFJ1CXCmCorgGU9NvYkX5np1h4v4ympx3Nrdw3v",
+      "wins": 4,
+      "losses": 4,
+      "winRate": 50,
+      "winNames": [
+        "Pilly(7X)",
+        "Merry Christmas(5X)",
+        "Game Of Thrones Coin(5X)",
+        "PIE(5X)"
+      ]
+    },
+    {
+      "wallet": "C5FuhpiezHH6b1bR7eSF5fT4dNsEMzwNcEVvpKggXJq1",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "tapp(40X)",
+        "FreenetOrg(10X)",
+        "Oblit(7.3X)"
+      ]
+    },
+    {
+      "wallet": "DwLPvtoW6tTadfPL1xFWwyUdyndW8Q3jxg2dV1N7iTw2",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "Anonymous Ant(7.1X)",
+        "Dough(7X)"
+      ]
+    },
+    {
+      "wallet": "EPxofPZNiWCJBshwZ7ZMEB5LgC6kMjJqsgbEuEprM5cL",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana 2099(10X)",
+        "Greatest Of All Tech(10X)",
+        "Replicators(5.1X)"
+      ]
+    },
+    {
+      "wallet": "FRT8YuLJ9q8PPX2o4RUiJ9hWL427hNmMJ2M6JdgGgzwK",
+      "wins": 3,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "boids(7.8X)",
+        "Oblit(7.3X)",
+        "MIT + NO CLAUDE(7X)"
+      ]
+    },
+    {
+      "wallet": "FkBdvfbwajCxBmdxZK4at3ZAqmvEG5iZvLw67BijUofE",
+      "wins": 3,
+      "losses": 1,
+      "winRate": 75,
+      "winNames": [
+        "Pilly(5.8X)",
+        "Bitcoin Classic(5.4X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "BGzLYcFcUZkW5GPZZAYK4Jxyf1W7aigyHQbvmKsQeeuq",
+      "wins": 3,
+      "losses": 1,
+      "winRate": 75,
+      "winNames": [
+        "Model 7(5X)",
+        "Merry Christmas(5X)",
+        "Game Of Thrones Coin(5X)"
+      ]
+    },
+    {
+      "wallet": "D5pD6QRvcfqwanZ3srGP3wky7E5ZWGCbmFKuYzX46rkC",
+      "wins": 3,
+      "losses": 2,
+      "winRate": 60,
+      "winNames": [
+        "Magic Cat(7X)",
+        "CatMas(5X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "EFAmoHKE5YekcoJHtLBenfGjcRQeG18T1ngBUxGwBsie",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "NETCHY(7X)"
+      ]
+    },
+    {
+      "wallet": "Gy8xCgDuZYHx16Ww6Kqi6fYZMuuMcShekdCC5EZ42CZu",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "Racct(5.1X)"
+      ]
+    },
+    {
+      "wallet": "8eit24TeUwbpb8XMFS3PRrJBXZt2Udvh18y1CHgar1fg",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "JellyTerminal(25X)",
+        "Racct(5.1X)"
+      ]
+    },
+    {
+      "wallet": "9BMzTpSo4URse1oN666pmexhdjpU1vA5p7LtroCFQdLU",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(15X)",
+        "NETCHY(7X)"
+      ]
+    },
+    {
+      "wallet": "BJ9MifAF9ZpXH3VzAgqipZPBKMcBHkdmeiUKPESmuuhQ",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(15X)",
+        "Greatest Of All Tech(10X)"
+      ]
+    },
+    {
+      "wallet": "BWKXWiZxojDP5WstxjMBwD1aqmqvHdkww3myvoCiodGL",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MonkeyCoin(15X)",
+        "Greatest Of All Tech(10X)"
+      ]
+    },
+    {
+      "wallet": "81VPHgkL4GDTVbKLXxqMDdCFwTLCgQXWgJFiJ7pekEFi",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Notecoin(15X)",
+        "Post Quantum Inu(5.2X)"
+      ]
+    },
+    {
+      "wallet": "GZXbxiJ8N1Azb5wWpTKDH9THQHoebUbgRXc6Jwe4egTN",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Notecoin(15X)",
+        "Replicators(5.1X)"
+      ]
+    },
+    {
+      "wallet": "EK8qMX4SWb8S5qud8SdrScFqnyEUsh9r7UBxKt9dTZKo",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "Everpair(5X)"
+      ]
+    },
+    {
+      "wallet": "CQCzMXSRwFPhK2y2CQjsUwTv7CTnVVo1UzBoErQbEJx4",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "RYOSHI(7.2X)"
+      ]
+    },
+    {
+      "wallet": "8iJD5Tc4Qb7LLWubrQnA2KxNxy72wxVufuM5ki4PvDJt",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Solana Genesis(15X)",
+        "Syrup(5.1X)"
+      ]
+    },
+    {
+      "wallet": "4hiobwqgBaYwZjxpfb2VzgNkUoJtvA42D7k7FGkhmw2Q",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Between Breaths(10X)",
+        "Syrup(5.1X)"
+      ]
+    },
+    {
+      "wallet": "3Nooqk9mQoUPUBnGvHAoMPb6GqDSkVZR8YGdUE3j2g8z",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Greatest Of All Tech(10X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "boids(7.8X)",
+        "NETCHY(7X)"
+      ]
+    },
+    {
+      "wallet": "5tfZgNGXCfuLcv5aV46tTaru43LLnzD9AmNam1Q2zvn",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "boids(7.8X)",
+        "MIT + NO CLAUDE(7X)"
+      ]
+    },
+    {
+      "wallet": "9bGowR83rZH7C7CG5UNxHjKNgKoDPJQqQAuuBZi4dNGc",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "The Chosen Cat(7.1X)",
+        "bankrupt.exe(5X)"
+      ]
+    },
+    {
+      "wallet": "3JPXraJd7E5t9SRA9j3PKuDpckXs1M8mZzRN8WX7BxP4",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "Kekius__Maximusk(5.1X)"
+      ]
+    },
+    {
+      "wallet": "9mNdTGr1mw5KkFBwdBXXdYDWsHDsG6pruQFNqwuPBRxj",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "Fuku-chan(5X)"
+      ]
+    },
+    {
+      "wallet": "GNK5wwYHzBUUpJPzPbZJ8owZVgEy6pmtfkd2QwM27PG6",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "Kekius__Maximusk(5.1X)"
+      ]
+    },
+    {
+      "wallet": "6DGahjNa4mTuhEzhdDDzTvXYAComSFAhXXoGKSv6wnjN",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "The Resistance(5X)"
+      ]
+    },
+    {
+      "wallet": "mimiiwpiD8yf5Z8TfgiJzXTCAwKDtGumJiJCW6cmJdp",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(7X)",
+        "Merry Christmas(5X)"
+      ]
+    },
+    {
+      "wallet": "AqvYRT9teuhDwZXtixesYnYsKH6EfpMuHr1hV1g5nydX",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Magic Cat(7X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "JDWJWWaTj7Jy1Ds23Pk4qdqQQhcQFdsLt2FEmPhwFXVM",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Magic Cat(7X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "BnriGgFksuDAmFpz4vzxrxJchSGM1U73f3KZxBh6KbYJ",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Pilly(5.8X)",
+        "Post Quantum Inu(5.2X)"
+      ]
+    },
+    {
+      "wallet": "2swnaYGW9RdbyGXCZ1qvoCDQMB9GL1gAUbDTGajZv2Px",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Bunkercoin(5.1X)",
+        "Syrup(5.1X)"
+      ]
+    },
+    {
+      "wallet": "35dszeQQQzkMvjcmyrPWPnN5ZyK9ZjYkNp9kKXZWMvji",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Trilly(5.1X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "4QggmNxJJGi532xg2sP1Gqqf3qsxiTt8BoufXHRduJC1",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Replicators(5.1X)",
+        "Ladder(5X)"
+      ]
+    },
+    {
+      "wallet": "G7PsmCHV5CEk7ry5fvBnZUgivQHkExnnES5yZzt3e3pb",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Parker(5X)",
+        "Ladder(5X)"
+      ]
+    },
+    {
+      "wallet": "3JwbGtjp7ajCYSzKrvgbHGyH2pZgLRykNTctYFeEtouS",
+      "wins": 2,
+      "losses": 0,
+      "winRate": 100,
+      "winNames": [
+        "Parker(5X)",
+        "bro(5X)"
+      ]
+    },
+    {
+      "wallet": "DdM1tyCdoEyoxYYmGMjdf5rRPcpmj3UzZTpE7ScuTf7d",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "Pilly(15X)",
+        "bankrupt.exe(5X)"
+      ]
+    },
+    {
+      "wallet": "MXq84UUZb3crrYJfx5oWAzjHd3nsaASf1JB5epfebYJ",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "Solana 2099(10X)",
+        "Ladder(5X)"
+      ]
+    },
+    {
+      "wallet": "BxoStxD8QQUbHrmftKfbxW4tR14gU4B5mZjkSqufSUwd",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "MIT + NO CLAUDE(7X)",
+        "bro(5X)"
+      ]
+    },
+    {
+      "wallet": "71U6Gu5mjHVhD1EjaTdDiEbpqNAeibxbAFhN2yxjA86z",
+      "wins": 2,
+      "losses": 1,
+      "winRate": 66.7,
+      "winNames": [
+        "Syrup(5.1X)",
+        "bro(5X)"
+      ]
+    },
+    {
+      "wallet": "GgbCFRHHAPv5i1fqt1D1buf8FPNA31oKrkZvXDyZymsT",
+      "wins": 2,
+      "losses": 4,
+      "winRate": 33.3,
+      "winNames": [
+        "MonkeyCoin(15X)",
+        "Ultron(10X)"
+      ]
+    },
+    {
+      "wallet": "4p9aySKrGmcWgLbD4iSKJqTBaFPjeAxy1PEVR7JvNQ3U",
+      "wins": 2,
+      "losses": 6,
+      "winRate": 25,
+      "winNames": [
+        "Magic Cat(7X)",
+        "SEXCOIN(5X)"
+      ]
+    },
+    {
+      "wallet": "8psNvWTrdNTiVRNzAgsou9kETXNJm2SXZyaKuJraVRtf",
+      "wins": 2,
+      "losses": 16,
+      "winRate": 11.1,
+      "winNames": [
+        "Trilly(5.1X)",
+        "CatMas(5X)"
+      ]
+    }
+  ]
+}

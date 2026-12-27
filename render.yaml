@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: solana-smart-cluster-bot
+    env: node
+    plan: free
+    buildCommand: "echo no-deps"
+    startCommand: "node server.mjs"
+    healthCheckPath: /health
+    envVars:
+      - key: HELIUS_API_KEY
+        sync: false
+      - key: ALERT_BOT_TOKEN
+        sync: false
+      - key: ALERT_CHAT_ID
+        sync: false

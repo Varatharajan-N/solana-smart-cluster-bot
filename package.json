@@ -1,0 +1,14 @@
+{
+  "name": "solana-smart-cluster-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Real-time Solana Smart-Wallet Cluster + solearlytrending Scorer Bot",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test-ws": "node ws_smart_cluster.mjs --test"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

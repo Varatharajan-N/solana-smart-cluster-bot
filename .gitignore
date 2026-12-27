@@ -1,0 +1,10 @@
+# Secrets & local-only files — never commit!
+.env
+*.session
+*.session-journal
+node_modules/
+data/raw_messages.jsonl
+data/live_signals.jsonl
+data/seen_ids.json
+data/ws_cluster_state.json
+data/ws_cluster_alerts.jsonl
