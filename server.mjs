@@ -425,8 +425,18 @@ async function pollTelegramCommands() {
           const caMatch = text.match(/\b([1-9A-HJ-NP-Za-km-z]{32,48})\b/);
           if (caMatch) {
             const ca = caMatch[1];
-            const reply = await inspectCaForUser(ca);
-            await sendTelegram(reply);
+            console.log(`[CA CHECK] ${ca}`);
+            try {
+              const reply = await inspectCaForUser(ca);
+              const ok = await sendTelegram(reply);
+              if (!ok) {
+                console.error(`[CA SEND FAIL] retrying plain text for ${ca}`);
+                await sendTelegram(`CA: ${ca}\nError formatting HTML — check Dex: https://dexscreener.com/solana/${ca}`);
+              }
+            } catch (e) {
+              console.error(`[CA ERR] ${ca}:`, e.message);
+              await sendTelegram(`❌ Error checking ${ca}: ${escHtml(e.message)}`);
+            }
           }
         }
       }
