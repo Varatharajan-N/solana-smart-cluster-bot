@@ -307,7 +307,7 @@ async function inspectCaForUser(ca) {
           signal: AbortSignal.timeout(5000),
         }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
       : Promise.resolve(null),
-    fetch(`https://api.rugcheck.xyz/v1/tokens/${ca}/report/summary`, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch(`https://api.rugcheck.xyz/v1/tokens/${ca}/report`, { signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     HELIUS_KEY
       ? fetch(`https://api.helius.xyz/v0/addresses/${ca}/transactions?api-key=${HELIUS_KEY}&limit=80&sort-order=asc`, { signal: AbortSignal.timeout(7000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
       : Promise.resolve(null),
@@ -315,9 +315,10 @@ async function inspectCaForUser(ca) {
 
   const pair = (dxRaw?.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0] || null;
   const md = assetRaw?.result?.content?.metadata || {};
-  const name = pair?.baseToken?.name || pfRaw?.name || md.name || "Unknown";
-  const symbol = pair?.baseToken?.symbol || pfRaw?.symbol || md.symbol || "?";
-  const desc = (pfRaw?.description || md.description || "").trim().slice(0, 320);
+  const fm = rcRaw?.fileMeta || {};
+  const name = pair?.baseToken?.name || pfRaw?.name || md.name || fm.name || "Unknown";
+  const symbol = pair?.baseToken?.symbol || pfRaw?.symbol || md.symbol || fm.symbol || "?";
+  const desc = (pfRaw?.description || md.description || fm.description || "").trim().slice(0, 320);
 
   const dxX = (pair?.info?.socials || []).find((s) => s.type === "twitter")?.url || "";
   const dxTg = (pair?.info?.socials || []).find((s) => s.type === "telegram")?.url || "";
@@ -327,9 +328,10 @@ async function inspectCaForUser(ca) {
   const webUrl = dxWeb || pfRaw?.website || "";
 
   const fdv = pair?.fdv || pair?.marketCap || pfRaw?.usd_market_cap || null;
-  const liq = pair?.liquidity?.usd ?? null;
+  const liq = pair?.liquidity?.usd ?? (typeof rcRaw?.totalMarketLiquidity === "number" && rcRaw.totalMarketLiquidity > 0 ? rcRaw.totalMarketLiquidity : null);
   const mcTxt = fdv ? `$${(fdv / 1000).toFixed(1)}K` : "?";
-  const liqTxt = liq !== null ? `$${(liq / 1000).toFixed(1)}K` : (pfRaw && !pfRaw.complete ? "Bonding Curve" : "?");
+  const isCurve = ca.endsWith("pump") && (pair?.dexId === "pumpfun" || (pfRaw && !pfRaw.complete));
+  const liqTxt = liq !== null ? `$${(liq / 1000).toFixed(1)}K${isCurve ? " (Curve)" : ""}` : (isCurve ? "Bonding Curve" : "?");
   const ageMin = pair?.pairCreatedAt ? Math.round((Date.now() - pair.pairCreatedAt) / 60000) : null;
 
   const chg5m = pair?.priceChange?.m5 ?? "?";
@@ -353,8 +355,10 @@ async function inspectCaForUser(ca) {
 
   const rcScore = rcRaw?.score_normalised ?? "?";
   const rcRisks = (rcRaw?.risks || []).map((r) => r.name).slice(0, 3).join(", ") || "NONE";
+  const hasRugCreator = (rcRaw?.risks || []).some((r) => /rugged/i.test(r.name || ""));
   const launchpad = detectLaunchpad(ca);
   const xType = classifyXLink(xUrl);
+  const creator = rcRaw?.creator || pfRaw?.creator || null;
 
   let text =
     `<b>🔎 ${escHtml(name)} (${escHtml(symbol)})</b>\n` +
@@ -364,20 +368,29 @@ async function inspectCaForUser(ca) {
   if (desc) {
     text += `<b>📖 Story / Description:</b>\n<i>${escHtml(desc)}</i>\n\n`;
   } else {
-    text += `<b>📖 Story / Description:</b> <i>(No description set by creator)</i>\n\n`;
+    text += `<b>📖 Story:</b> <i>(Creator didn't write one — tap links below to see why it exists!)</i>\n\n`;
   }
 
   text +=
     `<b>📊 Market:</b> MC <b>${mcTxt}</b> | Liq <b>${liqTxt}</b>\n` +
     `<b>⚡ Move:</b> 5m <b>${chg5m}%</b> (B/S ${b5}/${s5}) | 1h <b>${chg1h}%</b>\n` +
-    `<b>🛡 RugCheck:</b> Score <b>${rcScore}</b> | Risks: ${escHtml(rcRisks)}\n` +
+    `<b>🛡 RugCheck:</b> Score <b>${rcScore}</b>${hasRugCreator ? " 🚨" : ""} | Risks: ${escHtml(rcRisks)}\n` +
     `<b>🧠 Smart Cluster (first 80 tx):</b> <b>${smartHits}</b> wallets\n` +
     `<b>🐦 X Type:</b> ${escHtml(xType)}\n`;
 
+  if (creator) text += `<b>👤 Creator:</b> <code>${creator}</code>\n`;
   if (xUrl) text += `• X: ${escHtml(xUrl)}\n`;
   if (webUrl) text += `• WEB: ${escHtml(webUrl)}\n`;
   if (tgUrl) text += `• TG: ${escHtml(tgUrl)}\n`;
-  text += `\nDex: ${pair?.url || `https://dexscreener.com/solana/${ca}`}`;
+
+  const qName = encodeURIComponent(`${name} ${symbol}`);
+  text +=
+    `\n<b>🔗 Instant Story Search:</b>\n` +
+    `• <a href="https://x.com/search?q=${encodeURIComponent(ca)}&src=typed_query">X Search (CA)</a> | ` +
+    `<a href="https://x.com/search?q=${qName}&src=typed_query">X Search (Name)</a> | ` +
+    `<a href="https://www.google.com/search?q=${qName}">Google</a>\n` +
+    `• <a href="${pair?.url || `https://dexscreener.com/solana/${ca}`}">DexScreener</a>` +
+    (ca.endsWith("pump") ? ` | <a href="https://pump.fun/coin/${ca}">Pump.fun</a>` : "");
   return text;
 }
 
