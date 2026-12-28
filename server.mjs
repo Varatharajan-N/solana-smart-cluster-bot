@@ -12,6 +12,7 @@ if (fs.existsSync("./.env")) {
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
 const HELIUS_KEY = process.env.HELIUS_API_KEY || "";
+const GEMINI_KEY = process.env.GEMINI_API_KEY || "";
 const BOT_TOKEN = process.env.ALERT_BOT_TOKEN || "";
 const CHAT_ID = process.env.ALERT_CHAT_ID || "";
 const SELF_URL = process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL || "";
@@ -425,13 +426,79 @@ async function inspectCaForUser(ca) {
     pfRaw?.image_uri ||
     "";
 
+  // Point 2: Automated AI Web Research (Gemini Google Search Grounding) + Free Tweet/Website Reader
+  let aiSummary = "";
+  let xTweetText = "";
+  let webTitle = "";
+  const extraPromises = [];
+
+  if (xUrl && /\/status\//i.test(xUrl)) {
+    extraPromises.push(
+      fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(xUrl)}&omit_script=true`, { signal: AbortSignal.timeout(4000) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.html) {
+            xTweetText = d.html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim().slice(0, 260);
+          }
+        })
+        .catch(() => {})
+    );
+  }
+  if (webUrl && /^https?:\/\//i.test(webUrl)) {
+    extraPromises.push(
+      fetch(webUrl, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(4000) })
+        .then((r) => (r.ok ? r.text() : ""))
+        .then((h) => {
+          const t = h.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim() || "";
+          if (t) webTitle = decodeEntities(t).slice(0, 140);
+        })
+        .catch(() => {})
+    );
+  }
+  if (GEMINI_KEY) {
+    const prompt =
+      `Research this Solana meme coin briefly (max 3 short bullet lines, plain text, no markdown):\n` +
+      `Name: ${name} (${symbol})\nCA: ${ca}\n` +
+      (desc ? `Creator description: ${desc}\n` : "") +
+      (xUrl ? `X link: ${xUrl}\n` : "") +
+      (webUrl ? `Website: ${webUrl}\n` : "") +
+      `Tell me: (1) What real meme, news, person, tweet, or project it is based on (say "No public info found" if nothing verifiable), ` +
+      `(2) Whether it looks original or copycat, (3) 1-line narrative verdict.`;
+    extraPromises.push(
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          tools: [{ googleSearch: {} }],
+        }),
+        signal: AbortSignal.timeout(12000),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const txt = d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
+          if (txt) aiSummary = txt.slice(0, 550);
+        })
+        .catch(() => {})
+    );
+  }
+  if (extraPromises.length > 0) await Promise.all(extraPromises);
+
   let text =
     `<b>🔎 ${escHtml(name)} (${escHtml(symbol)})</b>\n` +
     `CA: <code>${ca}</code>\n` +
     `Platform: <b>${escHtml(launchpad)}</b>` + (ageMin !== null ? ` | Age: <b>${ageMin}m</b>` : "") + `\n\n`;
 
-  if (desc) {
+  if (aiSummary) {
+    text += `<b>🤖 AI Web Research (Google Search):</b>\n${escHtml(aiSummary)}\n\n`;
+  } else if (desc) {
     text += `<b>📖 Story:</b> <i>${escHtml(desc)}</i>\n\n`;
+  }
+  if (xTweetText) {
+    text += `<b>🐦 Linked Tweet:</b> <i>"${escHtml(xTweetText)}"</i>\n\n`;
+  }
+  if (webTitle) {
+    text += `<b>🌐 Website Title:</b> <i>${escHtml(webTitle)}</i>\n\n`;
   }
 
   text +=
@@ -967,6 +1034,7 @@ const server = http.createServer(async (req, res) => {
     recentAlertsCount: recentAlerts.length,
     dynamicBurners: dynamicBurners.size,
     dynamicBurnersCap: MAX_DYNAMIC_BURNERS,
+    aiResearch: Boolean(GEMINI_KEY),
     ...stats,
   }));
 });
