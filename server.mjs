@@ -327,7 +327,11 @@ async function inspectCaForUser(ca) {
   const tgUrl = dxTg || pfRaw?.telegram || "";
   const webUrl = dxWeb || pfRaw?.website || "";
 
-  const fdv = pair?.fdv || pair?.marketCap || pfRaw?.usd_market_cap || null;
+  const rcFdv =
+    typeof rcRaw?.price === "number" && rcRaw?.token?.supply && typeof rcRaw?.token?.decimals === "number"
+      ? rcRaw.price * (rcRaw.token.supply / 10 ** rcRaw.token.decimals)
+      : null;
+  const fdv = pair?.fdv || pair?.marketCap || pfRaw?.usd_market_cap || rcFdv || null;
   const liq = pair?.liquidity?.usd ?? (typeof rcRaw?.totalMarketLiquidity === "number" && rcRaw.totalMarketLiquidity > 0 ? rcRaw.totalMarketLiquidity : null);
   const mcTxt = fdv ? `$${(fdv / 1000).toFixed(1)}K` : "?";
   const isCurve = ca.endsWith("pump") && (pair?.dexId === "pumpfun" || (pfRaw && !pfRaw.complete));
