@@ -362,7 +362,68 @@ async function inspectCaForUser(ca) {
   const hasRugCreator = (rcRaw?.risks || []).some((r) => /rugged/i.test(r.name || ""));
   const launchpad = detectLaunchpad(ca);
   const xType = classifyXLink(xUrl);
-  const creator = rcRaw?.creator || pfRaw?.creator || null;
+  const creator = rcRaw?.creator || pfRaw?.creator || assetRaw?.result?.authorities?.[0]?.address || null;
+
+  // Point 1 & 4: Creator On-Chain History + SOL Balance + First Funding Source (Helius!)
+  let creatorSol = null;
+  let creatorFundedBy = null;
+  let creatorLaunches = null;
+  let creatorRecentTxs = null;
+  if (creator && HELIUS_KEY) {
+    const [balRes, cAscRes, cDescRes] = await Promise.all([
+      fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [creator] }),
+        signal: AbortSignal.timeout(5000),
+      }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`https://api.helius.xyz/v0/addresses/${creator}/transactions?api-key=${HELIUS_KEY}&limit=10&sort-order=asc`, {
+        signal: AbortSignal.timeout(5000),
+      }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`https://api.helius.xyz/v0/addresses/${creator}/transactions?api-key=${HELIUS_KEY}&limit=40&sort-order=desc`, {
+        signal: AbortSignal.timeout(5000),
+      }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    if (typeof balRes?.result?.value === "number") creatorSol = (balRes.result.value / 1e9).toFixed(2);
+    if (Array.isArray(cAscRes)) {
+      for (const tx of cAscRes) {
+        for (const nt of tx.nativeTransfers || []) {
+          if (nt.toUserAccount === creator && nt.fromUserAccount && nt.fromUserAccount !== creator && nt.amount >= 5e7) {
+            creatorFundedBy = nt.fromUserAccount;
+            break;
+          }
+        }
+        if (creatorFundedBy) break;
+      }
+    }
+    if (Array.isArray(cDescRes)) {
+      creatorRecentTxs = cDescRes.length;
+      creatorLaunches = cDescRes.filter((tx) => tx.type === "CREATE" || (tx.description || "").toLowerCase().includes("create")).length;
+    }
+  }
+
+  // Point 4: Same-block (slot 0 / +1) bundle buyer count from Helius launch txs
+  let launchSlot = null;
+  let sameBlockBuyers = 0;
+  if (Array.isArray(heliusTxs) && heliusTxs.length > 0) {
+    launchSlot = heliusTxs[0].slot ?? null;
+    if (launchSlot !== null) {
+      const sb = new Set();
+      for (const tx of heliusTxs) {
+        if (tx.slot !== undefined && tx.slot <= launchSlot + 1 && tx.feePayer) sb.add(tx.feePayer);
+      }
+      sameBlockBuyers = sb.size;
+    }
+  }
+
+  // Point 3: Exact token image URL for 1-tap Google Lens reverse search!
+  const imgUrl =
+    assetRaw?.result?.content?.links?.image ||
+    assetRaw?.result?.content?.files?.[0]?.uri ||
+    fm.image ||
+    pair?.info?.imageUrl ||
+    pfRaw?.image_uri ||
+    "";
 
   let text =
     `<b>🔎 ${escHtml(name)} (${escHtml(symbol)})</b>\n` +
@@ -370,9 +431,7 @@ async function inspectCaForUser(ca) {
     `Platform: <b>${escHtml(launchpad)}</b>` + (ageMin !== null ? ` | Age: <b>${ageMin}m</b>` : "") + `\n\n`;
 
   if (desc) {
-    text += `<b>📖 Story / Description:</b>\n<i>${escHtml(desc)}</i>\n\n`;
-  } else {
-    text += `<b>📖 Story:</b> <i>(Creator didn't write one — tap links below to see why it exists!)</i>\n\n`;
+    text += `<b>📖 Story:</b> <i>${escHtml(desc)}</i>\n\n`;
   }
 
   text +=
@@ -380,21 +439,45 @@ async function inspectCaForUser(ca) {
     `<b>⚡ Move:</b> 5m <b>${chg5m}%</b> (B/S ${b5}/${s5}) | 1h <b>${chg1h}%</b>\n` +
     `<b>🛡 RugCheck:</b> Score <b>${rcScore}</b>${hasRugCreator ? " 🚨" : ""} | Risks: ${escHtml(rcRisks)}\n` +
     `<b>🧠 Smart Cluster (first 80 tx):</b> <b>${smartHits}</b> wallets\n` +
-    `<b>🐦 X Type:</b> ${escHtml(xType)}\n`;
+    `<b>🐦 X Type:</b> ${escHtml(xType)}\n\n`;
 
-  if (creator) text += `<b>👤 Creator:</b> <code>${creator}</code>\n`;
+  // Pro Trader 4-Point Block
+  text += `<b>🕵️ PRO 4-POINT CHECK (Helius On-Chain)</b>\n`;
+  // 1. Creator History
+  const devTag = hasRugCreator ? "🚨 RUGGER HISTORY" : (creatorLaunches !== null && creatorLaunches >= 5 ? "⚠️ SERIAL LAUNCHER" : "✅ Clean/Low");
+  text += `<b>1️⃣ Creator:</b> ${devTag}`;
+  if (creatorSol !== null) text += ` | <b>${creatorSol} SOL</b>`;
+  if (creatorLaunches !== null) text += ` | Launches~<b>${creatorLaunches}</b>/${creatorRecentTxs} txs`;
+  text += `\n`;
+  if (creator) text += `   └ <code>${creator}</code>\n`;
+
+  // 4. Creator Funding Trail + Same-Block Bundles
+  text += `<b>4️⃣ Funding & Bundles:</b> `;
+  text += `Slot-0/1 buyers: <b>${sameBlockBuyers}</b>\n`;
+  if (creatorFundedBy) text += `   └ Funded by: <code>${creatorFundedBy}</code>\n`;
+
+  // 2. X Latest Search & 3. Reverse Image Search
+  const qName = encodeURIComponent(`${name} ${symbol}`);
+  text +=
+    `<b>2️⃣ X First Post:</b> ` +
+    `<a href="https://x.com/search?q=${encodeURIComponent(ca)}&src=typed_query&f=live">X Latest (CA)</a> | ` +
+    `<a href="https://x.com/search?q=${qName}&src=typed_query&f=live">X Latest (Name)</a>\n`;
+
+  text += `<b>3️⃣ Reverse Image:</b> `;
+  if (imgUrl && /^https?:\/\//i.test(imgUrl)) {
+    text += `<a href="https://lens.google.com/uploadbyurl?url=${encodeURIComponent(imgUrl)}">Google Lens</a> | <a href="${escHtml(imgUrl)}">View Img</a>\n`;
+  } else {
+    text += `<i>(No image URL)</i>\n`;
+  }
+
   if (xUrl) text += `• X: ${escHtml(xUrl)}\n`;
   if (webUrl) text += `• WEB: ${escHtml(webUrl)}\n`;
   if (tgUrl) text += `• TG: ${escHtml(tgUrl)}\n`;
 
-  const qName = encodeURIComponent(`${name} ${symbol}`);
   text +=
-    `\n<b>🔗 Instant Story Search:</b>\n` +
-    `• <a href="https://x.com/search?q=${encodeURIComponent(ca)}&src=typed_query">X Search (CA)</a> | ` +
-    `<a href="https://x.com/search?q=${qName}&src=typed_query">X Search (Name)</a> | ` +
-    `<a href="https://www.google.com/search?q=${qName}">Google</a>\n` +
-    `• <a href="${pair?.url || `https://dexscreener.com/solana/${ca}`}">DexScreener</a>` +
-    (ca.endsWith("pump") ? ` | <a href="https://pump.fun/coin/${ca}">Pump.fun</a>` : "");
+    `\n🔗 <a href="${pair?.url || `https://dexscreener.com/solana/${ca}`}">DexScreener</a>` +
+    (ca.endsWith("pump") ? ` | <a href="https://pump.fun/coin/${ca}">Pump.fun</a>` : "") +
+    ` | <a href="https://solscan.io/token/${ca}">Solscan</a>`;
   return text;
 }
 
