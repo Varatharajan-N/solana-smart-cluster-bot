@@ -278,6 +278,163 @@ async function fetchDexPrice(ca) {
   return out;
 }
 
+// --- Instant CA Lookup for @vaadchbot ("Paste any CA -> Story, Launchpad, X-Type, RugCheck, Cluster!") ---
+function detectLaunchpad(ca) {
+  if (ca.endsWith("pump")) return "Pump.fun";
+  if (ca.endsWith("bonk")) return "LetsBonk.fun";
+  if (ca.endsWith("bags")) return "Bags.fm";
+  if (ca.endsWith("boop")) return "Boop.fun";
+  return "Custom / Raydium / Meteora";
+}
+
+function classifyXLink(url) {
+  if (!url) return "NONE";
+  if (/\/communities\//i.test(url)) return "Community";
+  if (/\/status\//i.test(url)) return "⚠️ Single Tweet (lazy meme)";
+  if (/\/search/i.test(url)) return "Search Link";
+  return "✅ Project Profile (strong!)";
+}
+
+async function inspectCaForUser(ca) {
+  const [dxRaw, pfRaw, assetRaw, rcRaw, heliusTxs] = await Promise.all([
+    fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, { signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch(`https://frontend-api-v3.pump.fun/coins/${ca}`, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    HELIUS_KEY
+      ? fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAsset", params: { id: ca } }),
+          signal: AbortSignal.timeout(5000),
+        }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null),
+    fetch(`https://api.rugcheck.xyz/v1/tokens/${ca}/report/summary`, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    HELIUS_KEY
+      ? fetch(`https://api.helius.xyz/v0/addresses/${ca}/transactions?api-key=${HELIUS_KEY}&limit=80&sort-order=asc`, { signal: AbortSignal.timeout(7000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
+  const pair = (dxRaw?.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0] || null;
+  const md = assetRaw?.result?.content?.metadata || {};
+  const name = pair?.baseToken?.name || pfRaw?.name || md.name || "Unknown";
+  const symbol = pair?.baseToken?.symbol || pfRaw?.symbol || md.symbol || "?";
+  const desc = (pfRaw?.description || md.description || "").trim().slice(0, 320);
+
+  const dxX = (pair?.info?.socials || []).find((s) => s.type === "twitter")?.url || "";
+  const dxTg = (pair?.info?.socials || []).find((s) => s.type === "telegram")?.url || "";
+  const dxWeb = (pair?.info?.websites || [])[0]?.url || "";
+  const xUrl = dxX || pfRaw?.twitter || "";
+  const tgUrl = dxTg || pfRaw?.telegram || "";
+  const webUrl = dxWeb || pfRaw?.website || "";
+
+  const fdv = pair?.fdv || pair?.marketCap || pfRaw?.usd_market_cap || null;
+  const liq = pair?.liquidity?.usd ?? null;
+  const mcTxt = fdv ? `$${(fdv / 1000).toFixed(1)}K` : "?";
+  const liqTxt = liq !== null ? `$${(liq / 1000).toFixed(1)}K` : (pfRaw && !pfRaw.complete ? "Bonding Curve" : "?");
+  const ageMin = pair?.pairCreatedAt ? Math.round((Date.now() - pair.pairCreatedAt) / 60000) : null;
+
+  const chg5m = pair?.priceChange?.m5 ?? "?";
+  const chg1h = pair?.priceChange?.h1 ?? "?";
+  const b5 = pair?.txns?.m5?.buys ?? 0;
+  const s5 = pair?.txns?.m5?.sells ?? 0;
+
+  let smartHits = 0;
+  if (Array.isArray(heliusTxs)) {
+    const hs = new Set();
+    for (const tx of heliusTxs) {
+      if (EARLY_SMART.has(tx.feePayer) || PARENT_VAULT.has(tx.feePayer)) hs.add(tx.feePayer);
+      for (const tt of tx.tokenTransfers || []) {
+        if (tt.mint === ca && (EARLY_SMART.has(tt.toUserAccount) || PARENT_VAULT.has(tt.toUserAccount))) {
+          hs.add(tt.toUserAccount);
+        }
+      }
+    }
+    smartHits = hs.size;
+  }
+
+  const rcScore = rcRaw?.score_normalised ?? "?";
+  const rcRisks = (rcRaw?.risks || []).map((r) => r.name).slice(0, 3).join(", ") || "NONE";
+  const launchpad = detectLaunchpad(ca);
+  const xType = classifyXLink(xUrl);
+
+  let text =
+    `<b>🔎 ${escHtml(name)} (${escHtml(symbol)})</b>\n` +
+    `CA: <code>${ca}</code>\n` +
+    `Platform: <b>${escHtml(launchpad)}</b>` + (ageMin !== null ? ` | Age: <b>${ageMin}m</b>` : "") + `\n\n`;
+
+  if (desc) {
+    text += `<b>📖 Story / Description:</b>\n<i>${escHtml(desc)}</i>\n\n`;
+  } else {
+    text += `<b>📖 Story / Description:</b> <i>(No description set by creator)</i>\n\n`;
+  }
+
+  text +=
+    `<b>📊 Market:</b> MC <b>${mcTxt}</b> | Liq <b>${liqTxt}</b>\n` +
+    `<b>⚡ Move:</b> 5m <b>${chg5m}%</b> (B/S ${b5}/${s5}) | 1h <b>${chg1h}%</b>\n` +
+    `<b>🛡 RugCheck:</b> Score <b>${rcScore}</b> | Risks: ${escHtml(rcRisks)}\n` +
+    `<b>🧠 Smart Cluster (first 80 tx):</b> <b>${smartHits}</b> wallets\n` +
+    `<b>🐦 X Type:</b> ${escHtml(xType)}\n`;
+
+  if (xUrl) text += `• X: ${escHtml(xUrl)}\n`;
+  if (webUrl) text += `• WEB: ${escHtml(webUrl)}\n`;
+  if (tgUrl) text += `• TG: ${escHtml(tgUrl)}\n`;
+  text += `\nDex: ${pair?.url || `https://dexscreener.com/solana/${ca}`}`;
+  return text;
+}
+
+let tgUpdateOffset = 0;
+async function pollTelegramCommands() {
+  if (!BOT_TOKEN || !CHAT_ID) return;
+  while (true) {
+    try {
+      const r = await fetch(
+        `https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${tgUpdateOffset}&timeout=15&allowed_updates=["message"]`,
+        { signal: AbortSignal.timeout(22000) }
+      );
+      if (r.ok) {
+        const d = await r.json();
+        for (const u of d.result || []) {
+          tgUpdateOffset = Math.max(tgUpdateOffset, u.update_id + 1);
+          const msg = u.message;
+          if (!msg || String(msg.chat?.id) !== String(CHAT_ID)) continue;
+          const text = (msg.text || "").trim();
+          if (!text) continue;
+
+          if (text === "/status") {
+            await sendTelegram(
+              `<b>🤖 BOT STATUS</b>\n` +
+              `Uptime: <b>${Math.round((Date.now() - startedAt) / 60000)}m</b>\n` +
+              `WS: <b>${stats.wsSubscribed}/${stats.wsTotal}</b> | Burners: <b>${dynamicBurners.size}/${MAX_DYNAMIC_BURNERS}</b>\n` +
+              `Tracked coins: <b>${tokenMemory.size}</b> | Alerts sent: <b>${stats.alertsSent}</b>`
+            );
+            continue;
+          }
+
+          if (text === "/start" || text === "/help") {
+            await sendTelegram(
+              `<b>✅ Solana Smart-Cluster Bot</b>\n` +
+              `Paste <b>any Solana CA</b> here → I'll instantly tell you:\n` +
+              `• Story / Description & Launchpad\n` +
+              `• X link type (Profile vs Single Tweet)\n` +
+              `• Live MC / Liq / 5m Buys vs Sells\n` +
+              `• RugCheck & Smart Cluster count\n\n` +
+              `Commands: <code>/status</code>`
+            );
+            continue;
+          }
+
+          const caMatch = text.match(/\b([1-9A-HJ-NP-Za-km-z]{32,48})\b/);
+          if (caMatch) {
+            const ca = caMatch[1];
+            const reply = await inspectCaForUser(ca);
+            await sendTelegram(reply);
+          }
+        }
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 function fmtGap(ms) {
   const sec = Math.max(0, Math.round(ms / 1000));
   if (sec < 60) return `${sec}s`;
@@ -708,10 +865,11 @@ server.listen(PORT, "0.0.0.0", async () => {
   console.log(`[HTTP] Listening on :${PORT} | Self-Ping URL: ${SELF_URL || "(not set yet)"}`);
   console.log(`[BOOT] Watching ${WATCH_LIST.length} wallets | Telegram: ${BOT_TOKEN && CHAT_ID ? "ON" : "OFF"}`);
 
-  // Start Helius WebSocket + Fast Channel Poller
+  // Start Helius WebSocket + Fast Channel Poller + Interactive Telegram CA Lookup
   connectHeliusWS();
   await pollChannel();
   setInterval(pollChannel, TG_POLL_MS);
+  pollTelegramCommands();
 
   // 5-Minute Keep-Alive Self-Ping (keeps Render free tier awake 24/7!)
   setInterval(async () => {
