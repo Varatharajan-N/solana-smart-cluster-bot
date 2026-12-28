@@ -450,39 +450,55 @@ async function inspectCaForUser(ca) {
         .then((r) => (r.ok ? r.text() : ""))
         .then((h) => {
           const t = h.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim() || "";
-          if (t) webTitle = decodeEntities(t).slice(0, 140);
+          const md = h.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i)?.[1]?.trim() || "";
+          const combined = [t, md].filter(Boolean).join(" — ");
+          if (combined) webTitle = decodeEntities(combined).slice(0, 220);
         })
         .catch(() => {})
     );
   }
+  let webSnip = "";
+  extraPromises.push(
+    fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(name)}&format=json&no_html=1&skip_disambig=1`, {
+      signal: AbortSignal.timeout(4000),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const s = d?.AbstractText || d?.RelatedTopics?.[0]?.Text || "";
+        if (s) webSnip = s.slice(0, 260);
+      })
+      .catch(() => {})
+  );
+  // Wait for gathered context first, then summarize cleanly with Gemini 3 Flash (free tier!)
+  if (extraPromises.length > 0) await Promise.all(extraPromises);
+
   if (GEMINI_KEY) {
     const prompt =
-      `Research this Solana meme coin briefly (max 3 short bullet lines, plain text, no markdown):\n` +
-      `Name: ${name} (${symbol})\nCA: ${ca}\n` +
-      (desc ? `Creator description: ${desc}\n` : "") +
-      (xUrl ? `X link: ${xUrl}\n` : "") +
-      (webUrl ? `Website: ${webUrl}\n` : "") +
-      `Tell me: (1) What real meme, news, person, tweet, or project it is based on (say "No public info found" if nothing verifiable), ` +
-      `(2) Whether it looks original or copycat, (3) 1-line narrative verdict.`;
-    extraPromises.push(
-      fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
+      `You are a blunt, expert Solana meme-coin analyst. Write EXACTLY 3 ultra-short plain-text bullet lines (no markdown symbols):\n` +
+      `Token: ${name} (${symbol}) | CA: ${ca} | Platform: ${launchpad}\n` +
+      `Creator Desc: ${desc || "(none)"}\n` +
+      `Linked Tweet: ${xTweetText || "(none)"}\n` +
+      `Website Info: ${webTitle || "(none)"}\n` +
+      `Web Context: ${webSnip || "(none)"}\n` +
+      `MC: ${mcTxt} | Liq: ${liqTxt} | 5m B/S: ${b5}/${s5} | RugCheck: ${rcScore} (${rcRisks})\n` +
+      `Creator: ${hasRugCreator ? "RUGGER HISTORY" : `${creatorLaunches ?? "?"} launches`}, ${creatorSol ?? "?"} SOL | Slot-0/1 buyers: ${sameBlockBuyers} | Smart Cluster: ${smartHits}\n` +
+      `Line 1: What this coin is based on (meme/news/project/trend — be honest if unclear).\n` +
+      `Line 2: Biggest strength OR biggest red flag.\n` +
+      `Line 3: Verdict (SKIP / WATCH / STRONG) in 5 words max.`;
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ googleSearch: {} }],
-        }),
-        signal: AbortSignal.timeout(12000),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          const txt = d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
-          if (txt) aiSummary = txt.slice(0, 550);
-        })
-        .catch(() => {})
-    );
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const txt = d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
+        if (txt) aiSummary = txt.slice(0, 550);
+      }
+    } catch {}
   }
-  if (extraPromises.length > 0) await Promise.all(extraPromises);
 
   let text =
     `<b>🔎 ${escHtml(name)} (${escHtml(symbol)})</b>\n` +
