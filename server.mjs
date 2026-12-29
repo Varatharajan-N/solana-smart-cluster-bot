@@ -159,8 +159,8 @@ function escHtml(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-async function sendTelegram(text) {
-  if (!BOT_TOKEN || !CHAT_ID) return false;
+async function sendTelegramMsg(text) {
+  if (!BOT_TOKEN || !CHAT_ID) return null;
   try {
     const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method: "POST",
@@ -174,10 +174,39 @@ async function sendTelegram(text) {
       signal: AbortSignal.timeout(8000),
     });
     const d = await r.json();
-    if (d.ok) stats.alertsSent++;
-    return d.ok;
+    if (d.ok) {
+      stats.alertsSent++;
+      return d.result?.message_id ?? true;
+    }
+    return null;
   } catch (e) {
     console.error("TG send err:", e.message);
+    return null;
+  }
+}
+
+async function sendTelegram(text) {
+  return Boolean(await sendTelegramMsg(text));
+}
+
+async function editTelegram(messageId, text) {
+  if (!BOT_TOKEN || !CHAT_ID || typeof messageId !== "number") return false;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageText`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: CHAT_ID,
+        message_id: messageId,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+      signal: AbortSignal.timeout(6000),
+    });
+    const d = await r.json();
+    return Boolean(d.ok);
+  } catch {
     return false;
   }
 }
@@ -489,8 +518,11 @@ async function inspectCaForUser(ca) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" }, maxOutputTokens: 160 },
+        }),
+        signal: AbortSignal.timeout(6000),
       });
       if (r.ok) {
         const d = await r.json();
@@ -636,20 +668,20 @@ function fmtGap(ms) {
   return `${Math.floor(min / 60)}h ${min % 60}m`;
 }
 
-// Fast story/news brief generator — called ONLY when an alert is actually firing!
+// Fast story/news brief generator — called asynchronously AFTER instant alert fires!
 async function getShortStoryBrief(ca, name, symbol) {
   try {
     const [pfRaw, assetRaw, dxRaw] = await Promise.all([
-      fetch(`https://frontend-api-v3.pump.fun/coins/${ca}`, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`https://frontend-api-v3.pump.fun/coins/${ca}`, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       HELIUS_KEY
         ? fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAsset", params: { id: ca } }),
-            signal: AbortSignal.timeout(4000),
+            signal: AbortSignal.timeout(2500),
           }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
         : Promise.resolve(null),
-      fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, { signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     const pair = (dxRaw?.pairs || [])[0];
     const md = assetRaw?.result?.content?.metadata || {};
@@ -659,7 +691,7 @@ async function getShortStoryBrief(ca, name, symbol) {
 
     let tweetText = "";
     if (xUrl && /\/status\//i.test(xUrl)) {
-      const oe = await fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(xUrl)}&omit_script=true`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const oe = await fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(xUrl)}&omit_script=true`, { signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (oe?.html) tweetText = oe.html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 220);
     }
 
@@ -674,8 +706,11 @@ async function getShortStoryBrief(ca, name, symbol) {
       const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" }, maxOutputTokens: 120 },
+        }),
+        signal: AbortSignal.timeout(5000),
       }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const ai = gr?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
       if (ai) return { text: ai.slice(0, 280), xUrl, webUrl };
@@ -746,19 +781,27 @@ async function handleSmartBuy(wallet, ca, tsMs) {
         : "🐢 SLOW CLUSTER";
     const mcTxt = `$${(dex.fdv / 1000).toFixed(1)}K`;
     const liqTxt = dex.liqUsd !== null ? `$${(dex.liqUsd / 1000).toFixed(1)}K` : "Bonding Curve";
-    const brief = await getShortStoryBrief(ca, rec.symbol, rec.symbol);
-    const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
-    const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
-    const msg =
+    const buildClusterMsg = (storyPart, xPart) =>
       `<b>${type}</b> (${count} wallets | gap ${fmtGap(gapMs)})\n` +
       `Token: <b>${escHtml(rec.symbol)}</b> | MC: <b>${mcTxt}</b> | Liq: <b>${liqTxt}</b>\n` +
       `Entry: ${escHtml(safety)}` +
-      storyLine + xLine + `\n` +
+      storyPart + xPart + `\n` +
       `Latest: <code>${wallet.slice(0, 6)}..</code> (${meta.role} ${meta.wins}W/${meta.losses}L)\n` +
       `CA: <code>${ca}</code>\n` +
       `Dex: ${dex.pairUrl}`;
-    console.log(`\n${msg}\n`);
-    const ok = await sendTelegram(msg);
+    const fastMsg = buildClusterMsg(`\n📖 <b>Why/Story:</b> <i>checking...</i>`, "");
+    console.log(`\n${fastMsg}\n`);
+    const msgId = await sendTelegramMsg(fastMsg);
+    const ok = Boolean(msgId);
+    if (typeof msgId === "number") {
+      getShortStoryBrief(ca, rec.symbol, rec.symbol)
+        .then((brief) => {
+          const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
+          const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
+          return editTelegram(msgId, buildClusterMsg(storyLine, xLine));
+        })
+        .catch(() => {});
+    }
     if (ok) {
       recentAlerts.unshift({
         ts: new Date().toISOString(),
@@ -1012,22 +1055,27 @@ async function pollChannel() {
 
       if (tier === "HIGH" && memCount >= 1 && !mem.alertedUltra) {
         mem.alertedUltra = true;
-        const [dex, brief] = await Promise.all([
-          fetchDexPrice(sig.ca),
-          getShortStoryBrief(sig.ca, sig.tokenName, sig.tokenName),
-        ]);
-        const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
-        const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
-        const msg =
+        const dex = await fetchDexPrice(sig.ca);
+        const buildUltraMsg = (storyPart, xPart) =>
           `<b>🔥 ULTRA SIGNAL</b> (Score ${score}/100 | Cluster ${memCount})\n` +
           `<b>${escHtml(sig.tokenName)}</b>\n` +
           `MC: $${((sig.mc || 0) / 1000).toFixed(1)}K | Liq: $${((sig.liq || 0) / 1000).toFixed(1)}K` +
-          storyLine + xLine + `\n` +
+          storyPart + xPart + `\n` +
           `CA: <code>${sig.ca}</code>\n` +
           `Why: ${escHtml(reasons.slice(0, 5).join(", "))}\n` +
           (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${sig.ca}`);
-        console.log(`\n${msg}\n`);
-        await sendTelegram(msg);
+        const fastMsg = buildUltraMsg(`\n📖 <b>Why/Story:</b> <i>checking...</i>`, "");
+        console.log(`\n${fastMsg}\n`);
+        const msgId = await sendTelegramMsg(fastMsg);
+        if (typeof msgId === "number") {
+          getShortStoryBrief(sig.ca, sig.tokenName, sig.tokenName)
+            .then((brief) => {
+              const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
+              const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
+              return editTelegram(msgId, buildUltraMsg(storyLine, xLine));
+            })
+            .catch(() => {});
+        }
       }
     }
     seeded = true;
