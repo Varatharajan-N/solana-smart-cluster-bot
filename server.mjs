@@ -474,7 +474,7 @@ async function inspectCaForUser(ca) {
 
   if (GEMINI_KEY) {
     const prompt =
-      `You are a blunt, expert Solana meme-coin analyst. Write EXACTLY 3 ultra-short plain-text bullet lines (no markdown symbols):\n` +
+      `You are a blunt, expert Solana meme-coin analyst. Reply ONLY in simple, casual Tanglish (Tamil written in English letters, do NOT use Tamil script). Write EXACTLY 3 ultra-short plain-text lines (no markdown symbols):\n` +
       `Token: ${name} (${symbol}) | CA: ${ca} | Platform: ${launchpad}\n` +
       `Creator Desc: ${desc || "(none)"}\n` +
       `Linked Tweet: ${xTweetText || "(none)"}\n` +
@@ -482,8 +482,8 @@ async function inspectCaForUser(ca) {
       `Web Context: ${webSnip || "(none)"}\n` +
       `MC: ${mcTxt} | Liq: ${liqTxt} | 5m B/S: ${b5}/${s5} | RugCheck: ${rcScore} (${rcRisks})\n` +
       `Creator: ${hasRugCreator ? "RUGGER HISTORY" : `${creatorLaunches ?? "?"} launches`}, ${creatorSol ?? "?"} SOL | Slot-0/1 buyers: ${sameBlockBuyers} | Smart Cluster: ${smartHits}\n` +
-      `Line 1: What this coin is based on (meme/news/project/trend — be honest if unclear).\n` +
-      `Line 2: Biggest strength OR biggest red flag.\n` +
+      `Line 1: Indha coin edha base panni create aagiruku (meme/news/project/trend — unclear na honest ah "clear ah therila" nu sollu).\n` +
+      `Line 2: Biggest plus point OR biggest red flag.\n` +
       `Line 3: Verdict (SKIP / WATCH / STRONG) in 5 words max.`;
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
@@ -665,7 +665,7 @@ async function getShortStoryBrief(ca, name, symbol) {
 
     if (GEMINI_KEY && (desc || tweetText || name)) {
       const prompt =
-        `In max 2 short plain-text lines (no markdown), explain what this Solana meme coin is based on (what meme, news, tweet, or project). Be honest if unclear.\n` +
+        `Reply ONLY in simple, casual Tanglish (Tamil written in English letters, do NOT use Tamil script). In max 2 short plain-text lines (no markdown), explain what this Solana meme coin is based on (what meme, news, tweet, or project). Unclear na honest ah "clear ah therila" nu sollu.\n` +
         `Name: ${name} (${symbol})\n` +
         (desc ? `Creator desc: ${desc}\n` : "") +
         (tweetText ? `Linked tweet: ${tweetText}\n` : "") +
@@ -681,7 +681,7 @@ async function getShortStoryBrief(ca, name, symbol) {
       if (ai) return { text: ai.slice(0, 280), xUrl, webUrl };
     }
     const rawFallback = desc || tweetText || "";
-    return { text: rawFallback ? rawFallback.slice(0, 220) : "No description/tweet yet", xUrl, webUrl };
+    return { text: rawFallback ? rawFallback.slice(0, 220) : "Description / X tweet innum podala", xUrl, webUrl };
   } catch {
     return null;
   }
