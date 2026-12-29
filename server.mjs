@@ -372,6 +372,16 @@ async function inspectCaForUser(ca) {
   const chg1h = pair?.priceChange?.h1 ?? "?";
   const b5 = pair?.txns?.m5?.buys ?? 0;
   const s5 = pair?.txns?.m5?.sells ?? 0;
+  const vol5m = pair?.volume?.m5 ?? null;
+  const vol1h = pair?.volume?.h1 ?? null;
+  const volLiq = vol1h && liq && liq > 0 ? (vol1h / liq).toFixed(1) : null;
+  const buyPct = b5 + s5 > 0 ? Math.round((b5 / (b5 + s5)) * 100) : null;
+  const topHolders = Array.isArray(rcRaw?.topHolders) ? rcRaw.topHolders : [];
+  const top10Pct = topHolders.length > 0
+    ? topHolders.slice(0, 10).reduce((acc, h) => acc + (Number(h?.pct) || 0), 0).toFixed(1)
+    : null;
+  const mintAuthOff = rcRaw?.token ? !rcRaw.token.mintAuthority : null;
+  const freezeAuthOff = rcRaw?.token ? !rcRaw.token.freezeAuthority : null;
 
   let smartHits = 0;
   if (Array.isArray(heliusTxs)) {
@@ -503,31 +513,39 @@ async function inspectCaForUser(ca) {
 
   if (GEMINI_KEY) {
     const prompt =
-      `You are a blunt, expert Solana meme-coin analyst. Reply ONLY in simple, casual Tanglish (Tamil written in English letters, do NOT use Tamil script). Write EXACTLY 3 ultra-short plain-text lines (no markdown symbols):\n` +
-      `Token: ${name} (${symbol}) | CA: ${ca} | Platform: ${launchpad}\n` +
+      `You are a blunt, battle-tested pro Solana meme-coin trench trader advising a trader with a small account ($15 capital — protect capital first, never chase hype).\n` +
+      `Reply ONLY in simple, casual Tanglish (Tamil written in English letters, do NOT use Tamil script). No markdown symbols, no fluff. Write EXACTLY 4 crisp lines:\n` +
+      `Line 1: Story: Edha base panni indha coin vandhadhu (meme/news/tweet/project — unclear or lazy na honest ah sollu).\n` +
+      `Line 2: Edge vs Trap: Exact numbers vachi biggest plus point & biggest red flag sollu (e.g. Top10%, Vol/Liq, bundlers, creator history, X type, cluster).\n` +
+      `Line 3: Timing: Safe/early entry ah illa late pump / trap ah?\n` +
+      `Line 4: Call: SKIP / WATCH / SMALL ENTRY + 1 short blunt reason.\n\n` +
+      `DATA:\n` +
+      `Token: ${name} (${symbol}) | Launchpad: ${launchpad} | Age: ${ageMin ?? "?"}m\n` +
+      `MC: ${mcTxt} | Liq: ${liqTxt} | 5m Vol: ${vol5m ? `$${(vol5m / 1000).toFixed(1)}K` : "?"} | 1h Vol: ${vol1h ? `$${(vol1h / 1000).toFixed(1)}K` : "?"} | Vol/Liq: ${volLiq ?? "?"}x\n` +
+      `Move: 5m ${chg5m}% | 1h ${chg1h}% | 5m B/S: ${b5}/${s5}${buyPct !== null ? ` (${buyPct}% buys)` : ""}\n` +
+      `Top10 Holders: ${top10Pct ?? "?"}% | MintOff: ${mintAuthOff ?? "?"} | FreezeOff: ${freezeAuthOff ?? "?"}\n` +
+      `RugCheck: ${rcScore} | Risks: ${rcRisks} | RugCreator: ${hasRugCreator}\n` +
+      `Creator: ${creatorLaunches ?? "?"} recent launches, ${creatorRecentTxs ?? "?"} txs, ${creatorSol ?? "?"} SOL, fundedBy: ${creatorFundedBy ? creatorFundedBy.slice(0, 6) + ".." : "?"}\n` +
+      `Slot-0/1 bundle buyers: ${sameBlockBuyers} | Smart Cluster (first 80 tx): ${smartHits}\n` +
+      `Socials: X=${xType} (${xUrl || "none"}) | TG=${tgUrl ? "YES" : "NO"} | Web=${webUrl ? "YES" : "NO"}\n` +
       `Creator Desc: ${desc || "(none)"}\n` +
       `Linked Tweet: ${xTweetText || "(none)"}\n` +
       `Website Info: ${webTitle || "(none)"}\n` +
-      `Web Context: ${webSnip || "(none)"}\n` +
-      `MC: ${mcTxt} | Liq: ${liqTxt} | 5m B/S: ${b5}/${s5} | RugCheck: ${rcScore} (${rcRisks})\n` +
-      `Creator: ${hasRugCreator ? "RUGGER HISTORY" : `${creatorLaunches ?? "?"} launches`}, ${creatorSol ?? "?"} SOL | Slot-0/1 buyers: ${sameBlockBuyers} | Smart Cluster: ${smartHits}\n` +
-      `Line 1: Indha coin edha base panni create aagiruku (meme/news/project/trend — unclear na honest ah "clear ah therila" nu sollu).\n` +
-      `Line 2: Biggest plus point OR biggest red flag.\n` +
-      `Line 3: Verdict (SKIP / WATCH / STRONG) in 5 words max.`;
+      `Web Context: ${webSnip || "(none)"}`;
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" }, maxOutputTokens: 160 },
+          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" }, maxOutputTokens: 240 },
         }),
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(6500),
       });
       if (r.ok) {
         const d = await r.json();
         const txt = d?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
-        if (txt) aiSummary = txt.slice(0, 550);
+        if (txt) aiSummary = txt.slice(0, 750);
       }
     } catch {}
   }
@@ -538,7 +556,7 @@ async function inspectCaForUser(ca) {
     `Platform: <b>${escHtml(launchpad)}</b>` + (ageMin !== null ? ` | Age: <b>${ageMin}m</b>` : "") + `\n\n`;
 
   if (aiSummary) {
-    text += `<b>🤖 AI Web Research (Google Search):</b>\n${escHtml(aiSummary)}\n\n`;
+    text += `<b>🧠 AI Pro Trader Call:</b>\n${escHtml(aiSummary)}\n\n`;
   } else if (desc) {
     text += `<b>📖 Story:</b> <i>${escHtml(desc)}</i>\n\n`;
   }
@@ -668,10 +686,10 @@ function fmtGap(ms) {
   return `${Math.floor(min / 60)}h ${min % 60}m`;
 }
 
-// Fast story/news brief generator — called asynchronously AFTER instant alert fires!
-async function getShortStoryBrief(ca, name, symbol) {
+// Fast pro-trader brief generator — called asynchronously AFTER instant alert fires!
+async function getShortStoryBrief(ca, name, symbol, marketCtx = "") {
   try {
-    const [pfRaw, assetRaw, dxRaw] = await Promise.all([
+    const [pfRaw, assetRaw, dxRaw, rcRaw] = await Promise.all([
       fetch(`https://frontend-api-v3.pump.fun/coins/${ca}`, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       HELIUS_KEY
         ? fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
@@ -682,12 +700,22 @@ async function getShortStoryBrief(ca, name, symbol) {
           }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
         : Promise.resolve(null),
       fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, { signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`https://api.rugcheck.xyz/v1/tokens/${ca}/report`, { signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     const pair = (dxRaw?.pairs || [])[0];
     const md = assetRaw?.result?.content?.metadata || {};
     const desc = (pfRaw?.description || md.description || "").trim().slice(0, 260);
     const xUrl = (pair?.info?.socials || []).find((s) => s.type === "twitter")?.url || pfRaw?.twitter || "";
+    const tgUrl = (pair?.info?.socials || []).find((s) => s.type === "telegram")?.url || pfRaw?.telegram || "";
     const webUrl = (pair?.info?.websites || [])[0]?.url || pfRaw?.website || "";
+    const xType = classifyXLink(xUrl);
+    const top10 = Array.isArray(rcRaw?.topHolders) && rcRaw.topHolders.length > 0
+      ? rcRaw.topHolders.slice(0, 10).reduce((a, h) => a + (Number(h?.pct) || 0), 0).toFixed(1)
+      : "?";
+    const rugCreator = (rcRaw?.risks || []).some((r) => /rugged/i.test(r.name || ""));
+    const rcRisks = (rcRaw?.risks || []).map((r) => r.name).slice(0, 2).join(", ") || "NONE";
+    const b5 = pair?.txns?.m5?.buys ?? 0;
+    const s5 = pair?.txns?.m5?.sells ?? 0;
 
     let tweetText = "";
     if (xUrl && /\/status\//i.test(xUrl)) {
@@ -695,25 +723,26 @@ async function getShortStoryBrief(ca, name, symbol) {
       if (oe?.html) tweetText = oe.html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 220);
     }
 
-    if (GEMINI_KEY && (desc || tweetText || name)) {
+    if (GEMINI_KEY) {
       const prompt =
-        `Reply ONLY in simple, casual Tanglish (Tamil written in English letters, do NOT use Tamil script). In max 2 short plain-text lines (no markdown), explain what this Solana meme coin is based on (what meme, news, tweet, or project). Unclear na honest ah "clear ah therila" nu sollu.\n` +
-        `Name: ${name} (${symbol})\n` +
-        (desc ? `Creator desc: ${desc}\n` : "") +
-        (tweetText ? `Linked tweet: ${tweetText}\n` : "") +
-        (xUrl ? `X: ${xUrl}\n` : "") +
-        (webUrl ? `Web: ${webUrl}\n` : "");
+        `You are a blunt pro Solana meme-coin trader (small account $15 — protect capital first). Reply ONLY in simple Tanglish (English letters, NO Tamil script). Max 2 short plain-text lines (no markdown):\n` +
+        `Line 1: Coin story/meme/news (unclear na honest ah "clear ah therila").\n` +
+        `Line 2: Pro read (Top10/rug/X/B-S vachi) + SKIP / WATCH / SMALL ENTRY.\n` +
+        `Name: ${name} (${symbol}) ${marketCtx ? `| ${marketCtx}` : ""}\n` +
+        `X: ${xType} | TG: ${tgUrl ? "YES" : "NO"} | Web: ${webUrl ? "YES" : "NO"} | 5m B/S: ${b5}/${s5} | Top10: ${top10}% | RugCreator: ${rugCreator} | Risks: ${rcRisks}\n` +
+        (desc ? `Desc: ${desc}\n` : "") +
+        (tweetText ? `Tweet: ${tweetText}\n` : "");
       const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" }, maxOutputTokens: 120 },
+          generationConfig: { thinkingConfig: { thinkingLevel: "minimal" }, maxOutputTokens: 140 },
         }),
         signal: AbortSignal.timeout(5000),
       }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const ai = gr?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
-      if (ai) return { text: ai.slice(0, 280), xUrl, webUrl };
+      if (ai) return { text: ai.slice(0, 320), xUrl, webUrl };
     }
     const rawFallback = desc || tweetText || "";
     return { text: rawFallback ? rawFallback.slice(0, 220) : "Description / X tweet innum podala", xUrl, webUrl };
@@ -794,7 +823,7 @@ async function handleSmartBuy(wallet, ca, tsMs) {
     const msgId = await sendTelegramMsg(fastMsg);
     const ok = Boolean(msgId);
     if (typeof msgId === "number") {
-      getShortStoryBrief(ca, rec.symbol, rec.symbol)
+      getShortStoryBrief(ca, rec.symbol, rec.symbol, `${type} | ${count}W | MC ${mcTxt} | Liq ${liqTxt}`)
         .then((brief) => {
           const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
           const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
@@ -1068,7 +1097,7 @@ async function pollChannel() {
         console.log(`\n${fastMsg}\n`);
         const msgId = await sendTelegramMsg(fastMsg);
         if (typeof msgId === "number") {
-          getShortStoryBrief(sig.ca, sig.tokenName, sig.tokenName)
+          getShortStoryBrief(sig.ca, sig.tokenName, sig.tokenName, `ULTRA Score ${score}/100 | Cluster ${memCount} | MC $${((sig.mc || 0) / 1000).toFixed(1)}K | Liq $${((sig.liq || 0) / 1000).toFixed(1)}K`)
             .then((brief) => {
               const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
               const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
