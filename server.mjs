@@ -636,6 +636,57 @@ function fmtGap(ms) {
   return `${Math.floor(min / 60)}h ${min % 60}m`;
 }
 
+// Fast story/news brief generator — called ONLY when an alert is actually firing!
+async function getShortStoryBrief(ca, name, symbol) {
+  try {
+    const [pfRaw, assetRaw, dxRaw] = await Promise.all([
+      fetch(`https://frontend-api-v3.pump.fun/coins/${ca}`, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      HELIUS_KEY
+        ? fetch(`https://mainnet.helius-rpc.com/?api-key=${HELIUS_KEY}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAsset", params: { id: ca } }),
+            signal: AbortSignal.timeout(4000),
+          }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        : Promise.resolve(null),
+      fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    const pair = (dxRaw?.pairs || [])[0];
+    const md = assetRaw?.result?.content?.metadata || {};
+    const desc = (pfRaw?.description || md.description || "").trim().slice(0, 260);
+    const xUrl = (pair?.info?.socials || []).find((s) => s.type === "twitter")?.url || pfRaw?.twitter || "";
+    const webUrl = (pair?.info?.websites || [])[0]?.url || pfRaw?.website || "";
+
+    let tweetText = "";
+    if (xUrl && /\/status\//i.test(xUrl)) {
+      const oe = await fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(xUrl)}&omit_script=true`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (oe?.html) tweetText = oe.html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 220);
+    }
+
+    if (GEMINI_KEY && (desc || tweetText || name)) {
+      const prompt =
+        `In max 2 short plain-text lines (no markdown), explain what this Solana meme coin is based on (what meme, news, tweet, or project). Be honest if unclear.\n` +
+        `Name: ${name} (${symbol})\n` +
+        (desc ? `Creator desc: ${desc}\n` : "") +
+        (tweetText ? `Linked tweet: ${tweetText}\n` : "") +
+        (xUrl ? `X: ${xUrl}\n` : "") +
+        (webUrl ? `Web: ${webUrl}\n` : "");
+      const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        signal: AbortSignal.timeout(8000),
+      }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const ai = gr?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
+      if (ai) return { text: ai.slice(0, 280), xUrl, webUrl };
+    }
+    const rawFallback = desc || tweetText || "";
+    return { text: rawFallback ? rawFallback.slice(0, 220) : "No description/tweet yet", xUrl, webUrl };
+  } catch {
+    return null;
+  }
+}
+
 async function handleSmartBuy(wallet, ca, tsMs) {
   if (IGNORE_MINTS.has(ca)) return;
   stats.wsBuysSeen++;
@@ -695,10 +746,14 @@ async function handleSmartBuy(wallet, ca, tsMs) {
         : "🐢 SLOW CLUSTER";
     const mcTxt = `$${(dex.fdv / 1000).toFixed(1)}K`;
     const liqTxt = dex.liqUsd !== null ? `$${(dex.liqUsd / 1000).toFixed(1)}K` : "Bonding Curve";
+    const brief = await getShortStoryBrief(ca, rec.symbol, rec.symbol);
+    const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
+    const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
     const msg =
       `<b>${type}</b> (${count} wallets | gap ${fmtGap(gapMs)})\n` +
       `Token: <b>${escHtml(rec.symbol)}</b> | MC: <b>${mcTxt}</b> | Liq: <b>${liqTxt}</b>\n` +
-      `Entry: ${escHtml(safety)}\n` +
+      `Entry: ${escHtml(safety)}` +
+      storyLine + xLine + `\n` +
       `Latest: <code>${wallet.slice(0, 6)}..</code> (${meta.role} ${meta.wins}W/${meta.losses}L)\n` +
       `CA: <code>${ca}</code>\n` +
       `Dex: ${dex.pairUrl}`;
@@ -957,11 +1012,17 @@ async function pollChannel() {
 
       if (tier === "HIGH" && memCount >= 1 && !mem.alertedUltra) {
         mem.alertedUltra = true;
-        const dex = await fetchDexPrice(sig.ca);
+        const [dex, brief] = await Promise.all([
+          fetchDexPrice(sig.ca),
+          getShortStoryBrief(sig.ca, sig.tokenName, sig.tokenName),
+        ]);
+        const storyLine = brief?.text ? `\n📖 <b>Why/Story:</b> ${escHtml(brief.text)}` : "";
+        const xLine = brief?.xUrl ? `\n🐦 X: ${escHtml(brief.xUrl)}` : "";
         const msg =
           `<b>🔥 ULTRA SIGNAL</b> (Score ${score}/100 | Cluster ${memCount})\n` +
           `<b>${escHtml(sig.tokenName)}</b>\n` +
-          `MC: $${((sig.mc || 0) / 1000).toFixed(1)}K | Liq: $${((sig.liq || 0) / 1000).toFixed(1)}K\n` +
+          `MC: $${((sig.mc || 0) / 1000).toFixed(1)}K | Liq: $${((sig.liq || 0) / 1000).toFixed(1)}K` +
+          storyLine + xLine + `\n` +
           `CA: <code>${sig.ca}</code>\n` +
           `Why: ${escHtml(reasons.slice(0, 5).join(", "))}\n` +
           (dex ? `Dex: ${dex.pairUrl}` : `https://dexscreener.com/solana/${sig.ca}`);
