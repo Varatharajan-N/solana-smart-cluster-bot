@@ -35,6 +35,7 @@ const stats = {
   lastPingAt: null,
   scansDone: 0,
   alertsSent: 0,
+  lastSource: null,
   lastError: null,
 };
 
@@ -118,16 +119,73 @@ async function sendTelegram(text) {
   }
 }
 
-async function analyzeCoin(sym, interval) {
-  const url = `https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${interval}&limit=250`;
-  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return null;
-  const rows = await r.json();
-  if (!Array.isArray(rows) || rows.length < 210) return null;
+// Multi-exchange free public candle fetcher (normalized to [open, high, low, close, volume] oldest->newest)
+async function fetchKlines(sym, interval) {
+  const errs = [];
+  // 1) Binance Vision public CDN
+  try {
+    const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${interval}&limit=250`, {
+      signal: AbortSignal.timeout(7000),
+    });
+    if (r.ok) {
+      const rows = await r.json();
+      if (Array.isArray(rows) && rows.length >= 210) {
+        stats.lastSource = "binance-vision";
+        return rows.map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
+      }
+    } else errs.push(`bn:${r.status}`);
+  } catch (e) {
+    errs.push(`bn:${e.name}`);
+  }
 
-  const closes = rows.map((k) => Number(k[4]));
-  const highs = rows.map((k) => Number(k[2]));
-  const vols = rows.map((k) => Number(k[5]));
+  // 2) Bybit v5 Spot public API (Singapore cloud friendly)
+  try {
+    const byInt = interval === "1h" ? "60" : "240";
+    const r = await fetch(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${sym}&interval=${byInt}&limit=250`, {
+      signal: AbortSignal.timeout(7000),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const list = d?.result?.list;
+      if (Array.isArray(list) && list.length >= 210) {
+        stats.lastSource = "bybit";
+        return [...list].reverse().map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
+      }
+    } else errs.push(`bb:${r.status}`);
+  } catch (e) {
+    errs.push(`bb:${e.name}`);
+  }
+
+  // 3) OKX public API fallback
+  try {
+    const base = sym.replace("USDT", "");
+    const bar = interval === "1h" ? "1H" : "4H";
+    const r = await fetch(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${bar}&limit=250`, {
+      signal: AbortSignal.timeout(7000),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const list = d?.data;
+      if (Array.isArray(list) && list.length >= 210) {
+        stats.lastSource = "okx";
+        return [...list].reverse().map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
+      }
+    } else errs.push(`okx:${r.status}`);
+  } catch (e) {
+    errs.push(`okx:${e.name}`);
+  }
+
+  stats.lastError = `${sym}:${interval} [${errs.join(",")}]`;
+  return null;
+}
+
+async function analyzeCoin(sym, interval) {
+  const rows = await fetchKlines(sym, interval);
+  if (!rows) return null;
+
+  const closes = rows.map((k) => k[3]);
+  const highs = rows.map((k) => k[1]);
+  const vols = rows.map((k) => k[4]);
 
   const prev = rows[rows.length - 2];
   const price = closes[closes.length - 1];
@@ -142,7 +200,7 @@ async function analyzeCoin(sym, interval) {
 
   const avgVol = vols.slice(-22, -2).reduce((a, b) => a + b, 0) / 20;
   const volRatio = avgVol > 0 ? vols[vols.length - 2] / avgVol : 1;
-  const prevGreen = Number(prev[4]) > Number(prev[1]);
+  const prevGreen = prev[3] > prev[0];
 
   const checks = {
     rsiDip: rsi !== null && rsi <= 38,
@@ -224,7 +282,7 @@ async function runScan(isBoot = false) {
     latestSnapshot = { ts: new Date().toISOString(), h1, h4 };
     stats.lastScanAt = latestSnapshot.ts;
     stats.scansDone++;
-    stats.lastError = null;
+    if (h1.length > 0 || h4.length > 0) stats.lastError = null;
 
     if (isBoot) {
       await sendTelegram(
