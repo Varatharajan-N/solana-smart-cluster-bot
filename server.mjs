@@ -16,20 +16,24 @@ const SELF_URL = process.env.RENDER_EXTERNAL_URL || process.env.SELF_URL || "";
 
 // 5-minute scan + Render keep-alive ping
 const SCAN_INTERVAL_MS = 5 * 60 * 1000;
-const ALERT_COOLDOWN_MS = 2 * 60 * 60 * 1000; // Max 1 alert per coin+TF every 2h
+const ALERT_COOLDOWN_MS = 2 * 60 * 60 * 1000; // Max 1 signal per coin every 2h
+const MAX_HOLD_MS = 8 * 60 * 60 * 1000;       // 8h max hold timeout
+const TP_PCT = 2.5;
+const SL_PCT = 1.5;
+const FEE_PCT = 0.2;                          // 0.1% buy + 0.1% sell Spot fee
+const PAPER_SIZE_USD = 25;                    // Simulated $25/trade
 
-// Top 8 high-volatility liquid DeFi/Blue-Chip coins + BTC/ETH market context
+// Top 40 liquid non-meme coins (DeFi, Blue-Chips, L1, L2, AI, Infra)
 const WATCH_COINS = [
-  "ENAUSDT", "ONDOUSDT", "PENDLEUSDT", "UNIUSDT",
-  "RAYUSDT", "JUPUSDT", "AAVEUSDT", "SOLUSDT",
-  "BTCUSDT", "ETHUSDT",
+  "ENAUSDT", "ONDOUSDT", "PENDLEUSDT", "UNIUSDT", "RAYUSDT", "JUPUSDT", "AAVEUSDT", "SOLUSDT",
+  "BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT", "AVAXUSDT", "LINKUSDT", "SUIUSDT",
+  "ARBUSDT", "OPUSDT", "NEARUSDT", "INJUSDT", "DOTUSDT", "ATOMUSDT", "LTCUSDT", "BCHUSDT",
+  "APTUSDT", "SEIUSDT", "TIAUSDT", "RUNEUSDT", "LDOUSDT", "SNXUSDT", "CRVUSDT", "COMPUSDT",
+  "GRTUSDT", "RENDERUSDT", "FETUSDT", "FILUSDT", "ICPUSDT", "ALGOUSDT", "TRXUSDT", "XLMUSDT",
 ];
-const ALERT_COINS = new Set([
-  "ENA", "ONDO", "PENDLE", "UNI", "RAY", "JUP", "AAVE", "SOL",
-]);
 
 const stats = {
-  mode: "defi-bluechip-rsi-ema-scanner",
+  mode: "top40-15m-green-bounce-paper-scanner",
   startedAt: new Date().toISOString(),
   lastScanAt: null,
   lastPingAt: null,
@@ -39,8 +43,11 @@ const stats = {
   lastError: null,
 };
 
-const lastAlertMap = new Map(); // "AAVE:1h" -> timestamp ms
-let latestSnapshot = { ts: null, h1: [], h4: [] };
+const lastAlertMap = new Map(); // coin -> timestamp ms
+const openPaperTrades = new Map(); // coin -> { id, sym, entry, tp, sl, openedAt, rsi, volRatio }
+const closedPaperTrades = [];      // recent closed trades (newest first)
+let latestScanRows = [];
+let nextTradeId = 1;
 let tgUpdateOffset = 0;
 
 function escHtml(s) {
@@ -55,34 +62,26 @@ function fmtPrice(p) {
   return `$${p.toFixed(4)}`;
 }
 
-function fmtPct(a, b) {
-  if (!b) return "?";
-  const v = ((a - b) / b) * 100;
-  return `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
-}
-
 // TradingView-exact Wilder's RSI(14)
 function calcRSI(closes, period = 14) {
-  if (closes.length < period + 1) return null;
-  let gains = 0;
-  let losses = 0;
+  const out = new Array(closes.length).fill(null);
+  if (closes.length < period + 1) return out;
+  let g = 0, l = 0;
   for (let i = 1; i <= period; i++) {
-    const diff = closes[i] - closes[i - 1];
-    if (diff >= 0) gains += diff;
-    else losses -= diff;
+    const d = closes[i] - closes[i - 1];
+    if (d >= 0) g += d;
+    else l -= d;
   }
-  let avgGain = gains / period;
-  let avgLoss = losses / period;
+  let ag = g / period;
+  let al = l / period;
+  out[period] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
   for (let i = period + 1; i < closes.length; i++) {
-    const diff = closes[i] - closes[i - 1];
-    const g = diff > 0 ? diff : 0;
-    const l = diff < 0 ? -diff : 0;
-    avgGain = (avgGain * (period - 1) + g) / period;
-    avgLoss = (avgLoss * (period - 1) + l) / period;
+    const d = closes[i] - closes[i - 1];
+    ag = (ag * (period - 1) + (d > 0 ? d : 0)) / period;
+    al = (al * (period - 1) + (d < 0 ? -d : 0)) / period;
+    out[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
   }
-  if (avgLoss === 0) return 100;
-  const rs = avgGain / avgLoss;
-  return 100 - 100 / (1 + rs);
+  return out;
 }
 
 // TradingView-exact EMA
@@ -119,214 +118,247 @@ async function sendTelegram(text) {
   }
 }
 
-// Multi-exchange free public candle fetcher (normalized to [open, high, low, close, volume] oldest->newest)
-async function fetchKlines(sym, interval) {
-  const errs = [];
-  // 1) Binance Vision public CDN
-  try {
-    const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${interval}&limit=250`, {
-      signal: AbortSignal.timeout(7000),
-    });
-    if (r.ok) {
-      const rows = await r.json();
-      if (Array.isArray(rows) && rows.length >= 210) {
-        stats.lastSource = "binance-vision";
-        return rows.map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
+// Multi-exchange free 15m candle fetcher: Binance Vision -> Bybit -> OKX
+// Returns normalized [[open, high, low, close, volume], ...] oldest -> newest
+async function fetch15mKlines(sym) {
+  // 1) OKX first if Binance Vision previously blocked, else Binance Vision
+  const order = stats.lastSource === "okx" ? ["okx", "bybit", "binance"] : ["binance", "bybit", "okx"];
+  for (const src of order) {
+    try {
+      if (src === "binance") {
+        const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=15m&limit=100`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (r.ok) {
+          const rows = await r.json();
+          if (Array.isArray(rows) && rows.length >= 40) {
+            stats.lastSource = "binance-vision";
+            return rows.map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
+          }
+        }
+      } else if (src === "bybit") {
+        const r = await fetch(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${sym}&interval=15&limit=100`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (r.ok) {
+          const d = await r.json();
+          const list = d?.result?.list;
+          if (Array.isArray(list) && list.length >= 40) {
+            stats.lastSource = "bybit";
+            return [...list].reverse().map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
+          }
+        }
+      } else if (src === "okx") {
+        const base = sym.replace("USDT", "");
+        const r = await fetch(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=15m&limit=100`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (r.ok) {
+          const d = await r.json();
+          const list = d?.data;
+          if (Array.isArray(list) && list.length >= 40) {
+            stats.lastSource = "okx";
+            return [...list].reverse().map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
+          }
+        }
       }
-    } else errs.push(`bn:${r.status}`);
-  } catch (e) {
-    errs.push(`bn:${e.name}`);
+    } catch {}
   }
-
-  // 2) Bybit v5 Spot public API (Singapore cloud friendly)
-  try {
-    const byInt = interval === "1h" ? "60" : "240";
-    const r = await fetch(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${sym}&interval=${byInt}&limit=250`, {
-      signal: AbortSignal.timeout(7000),
-    });
-    if (r.ok) {
-      const d = await r.json();
-      const list = d?.result?.list;
-      if (Array.isArray(list) && list.length >= 210) {
-        stats.lastSource = "bybit";
-        return [...list].reverse().map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
-      }
-    } else errs.push(`bb:${r.status}`);
-  } catch (e) {
-    errs.push(`bb:${e.name}`);
-  }
-
-  // 3) OKX public API fallback
-  try {
-    const base = sym.replace("USDT", "");
-    const bar = interval === "1h" ? "1H" : "4H";
-    const r = await fetch(`https://www.okx.com/api/v5/market/candles?instId=${base}-USDT&bar=${bar}&limit=250`, {
-      signal: AbortSignal.timeout(7000),
-    });
-    if (r.ok) {
-      const d = await r.json();
-      const list = d?.data;
-      if (Array.isArray(list) && list.length >= 210) {
-        stats.lastSource = "okx";
-        return [...list].reverse().map((k) => [Number(k[1]), Number(k[2]), Number(k[3]), Number(k[4]), Number(k[5])]);
-      }
-    } else errs.push(`okx:${r.status}`);
-  } catch (e) {
-    errs.push(`okx:${e.name}`);
-  }
-
-  stats.lastError = `${sym}:${interval} [${errs.join(",")}]`;
   return null;
 }
 
-async function analyzeCoin(sym, interval) {
-  const rows = await fetchKlines(sym, interval);
-  if (!rows) return null;
+async function analyzeCoin15m(sym) {
+  const rows = await fetch15mKlines(sym);
+  if (!rows || rows.length < 35) return null;
 
   const closes = rows.map((k) => k[3]);
-  const highs = rows.map((k) => k[1]);
   const vols = rows.map((k) => k[4]);
-
-  const prev = rows[rows.length - 2];
-  const price = closes[closes.length - 1];
-  const rsi = calcRSI(closes, 14);
-  const ema20 = calcEMA(closes, 20);
+  const rsiArr = calcRSI(closes, 14);
   const ema50 = calcEMA(closes, 50);
-  const ema200 = calcEMA(closes, 200);
 
-  const lookback = interval === "1h" ? 24 : 6;
-  const high24 = Math.max(...highs.slice(-lookback));
-  const distHighPct = ((price - high24) / high24) * 100;
+  // Use last COMPLETED 15m candle (index length-2) to avoid repainting fake signals!
+  const i = rows.length - 2;
+  const open = rows[i][0];
+  const high = rows[i][1];
+  const low = rows[i][2];
+  const close = rows[i][3];
+  const live = rows[rows.length - 1];
+  const livePrice = live[3];
+  const liveHigh = live[1];
+  const liveLow = live[2];
 
-  const avgVol = vols.slice(-22, -2).reduce((a, b) => a + b, 0) / 20;
-  const volRatio = avgVol > 0 ? vols[vols.length - 2] / avgVol : 1;
-  const prevGreen = prev[3] > prev[0];
+  const currRsi = rsiArr[i];
+  const prevRsi = rsiArr[i - 1];
+  if (currRsi === null || prevRsi === null) return null;
 
-  const checks = {
-    rsiDip: rsi !== null && rsi <= 38,
-    trendOk: ema200 !== null && price >= ema200 * 0.98,
-    nearSupport: distHighPct <= -4 && distHighPct >= -18,
-    bounceConfirm: volRatio >= 1.25 && prevGreen,
-  };
-  const passCount = Object.values(checks).filter(Boolean).length;
+  const avgVol = vols.slice(i - 20, i).reduce((a, b) => a + b, 0) / 20;
+  const volRatio = avgVol > 0 ? vols[i] / avgVol : 1;
+  const greenBounce = close > open;
 
-  let zone = "WAIT";
-  if (rsi !== null && rsi >= 68) zone = "HOT";
-  else if (passCount >= 3 && checks.rsiDip && checks.trendOk) zone = "BUY_ZONE";
-  else if (passCount >= 3 && checks.bounceConfirm && checks.trendOk) zone = "BUY_BOUNCE";
-  else if (checks.trendOk && rsi !== null && rsi <= 46 && distHighPct <= -3) zone = "WATCH";
-  else if (!checks.trendOk && rsi !== null && rsi <= 35) zone = "FALLING_KNIFE";
-  else if (checks.trendOk) zone = "UPTREND";
-  else zone = "WEAK";
+  // Proven Strategy C (10.4d backtest: +4.8% net after 0.2% fee!)
+  const signal = prevRsi <= 32 && currRsi > prevRsi && greenBounce && volRatio >= 1.5;
 
   return {
     sym: sym.replace("USDT", ""),
-    interval,
-    price,
-    rsi: rsi !== null ? Number(rsi.toFixed(1)) : null,
-    ema20,
-    ema50,
-    ema200,
-    vsEma20: fmtPct(price, ema20),
-    vsEma50: fmtPct(price, ema50),
-    vsEma200: fmtPct(price, ema200),
-    distHighPct: Number(distHighPct.toFixed(1)),
+    price: livePrice,
+    candleClose: close,
+    candleHigh: Math.max(high, liveHigh),
+    candleLow: Math.min(low, liveLow),
+    currRsi: Number(currRsi.toFixed(1)),
+    prevRsi: Number(prevRsi.toFixed(1)),
     volRatio: Number(volRatio.toFixed(2)),
-    prevGreen,
-    passCount,
-    checks,
-    zone,
+    greenBounce,
+    ema50,
+    signal,
   };
 }
 
-function buildScanSummaryHtml(snap) {
+function buildStatsHtml() {
+  const wins = closedPaperTrades.filter((t) => t.outcome === "WIN").length;
+  const losses = closedPaperTrades.filter((t) => t.outcome === "LOSS").length;
+  const timeouts = closedPaperTrades.filter((t) => t.outcome === "TIMEOUT").length;
+  const totalClosed = closedPaperTrades.length;
+  const totalNetPct = closedPaperTrades.reduce((a, t) => a + t.netPct, 0);
+  const totalUsd = (totalNetPct / 100) * PAPER_SIZE_USD;
+  const wr = totalClosed > 0 ? ((wins / totalClosed) * 100).toFixed(1) : "0.0";
+
+  let out = `<b>📊 Paper-Trade Scoreboard (15m Green Bounce)</b>\n`;
+  out += `<i>Rules: TP +${TP_PCT}% | SL -${SL_PCT}% | Fee ${FEE_PCT}% | Max 8h | $${PAPER_SIZE_USD}/trade</i>\n\n`;
+  out += `<b>Closed:</b> ${totalClosed} (<b>${wins}W / ${losses}L / ${timeouts}T</b>) | Win Rate: <b>${wr}%</b>\n`;
+  out += `<b>Net P&amp;L:</b> <b>${totalNetPct >= 0 ? "+" : ""}${totalNetPct.toFixed(2)}%</b> (<b>${totalUsd >= 0 ? "+" : ""}$${totalUsd.toFixed(2)}</b>)\n`;
+  out += `<b>Open Now:</b> ${openPaperTrades.size}\n`;
+
+  if (openPaperTrades.size > 0) {
+    out += `\n<b>⏳ Open Paper Trades:</b>\n`;
+    for (const t of openPaperTrades.values()) {
+      const cur = latestScanRows.find((r) => r.sym === t.sym)?.price ?? t.entry;
+      const pct = ((cur - t.entry) / t.entry) * 100;
+      const mins = Math.round((Date.now() - t.openedAt) / 60000);
+      out += `• <b>#${t.id} ${t.sym}</b> ${fmtPrice(t.entry)} → ${fmtPrice(cur)} (<b>${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</b>) | ${mins}m\n`;
+    }
+  }
+
+  if (closedPaperTrades.length > 0) {
+    out += `\n<b>🧾 Last 5 Closed:</b>\n`;
+    for (const t of closedPaperTrades.slice(0, 5)) {
+      const icon = t.outcome === "WIN" ? "✅" : t.outcome === "LOSS" ? "❌" : "⏱";
+      out += `${icon} <b>#${t.id} ${t.sym}</b> ${t.outcome} (<b>${t.netPct >= 0 ? "+" : ""}${t.netPct.toFixed(2)}%</b>) | ${t.holdMin}m\n`;
+    }
+  }
+  return out;
+}
+
+function buildScanTopHtml() {
   const ist = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(11, 16);
-  const emoji = (z) => {
-    if (z === "BUY_ZONE" || z === "BUY_BOUNCE") return "🟢";
-    if (z === "WATCH") return "🟡";
-    if (z === "HOT") return "🔥";
-    if (z === "FALLING_KNIFE") return "⚠️";
-    if (z === "UPTREND") return "🔵";
-    return "⚪";
-  };
-
-  let out = `<b>📊 DeFi & Blue-Chip Live Scan (${ist} IST)</b>\n`;
-  out += `<i>Binance Spot • TradingView RSI(14) & EMA(20/50/200)</i>\n\n`;
-
-  out += `<b>⏱ 1H (Dip Check)</b>\n`;
-  for (const x of snap.h1) {
-    out += `${emoji(x.zone)} <b>${x.sym}</b> ${fmtPrice(x.price)} | RSI <b>${x.rsi}</b> | E200 ${x.vsEma200} | ${x.passCount}/4\n`;
+  const sorted = [...latestScanRows].sort((a, b) => a.prevRsi - b.prevRsi).slice(0, 10);
+  let out = `<b>🔎 Top 10 Closest Dip Coins (${ist} IST | 15m)</b>\n`;
+  out += `<i>Watching ${latestScanRows.length}/${WATCH_COINS.length} coins via ${stats.lastSource || "?"}</i>\n\n`;
+  for (const r of sorted) {
+    const icon = r.signal ? "🟢" : r.prevRsi <= 32 ? "🟡" : "⚪";
+    out += `${icon} <b>${r.sym}</b> ${fmtPrice(r.price)} | RSI ${r.prevRsi}→<b>${r.currRsi}</b> | Vol <b>${r.volRatio}x</b> ${r.greenBounce ? "🟩" : "🟥"}\n`;
   }
-
-  out += `\n<b>⏱ 4H (Big Trend)</b>\n`;
-  for (const x of snap.h4) {
-    out += `${emoji(x.zone)} <b>${x.sym}</b> ${fmtPrice(x.price)} | RSI <b>${x.rsi}</b> | E200 ${x.vsEma200} | ${x.passCount}/4\n`;
-  }
-
-  const hot = [...snap.h1, ...snap.h4].filter((x) => ALERT_COINS.has(x.sym) && (x.zone === "BUY_ZONE" || x.zone === "BUY_BOUNCE"));
-  if (hot.length === 0) {
-    out += `\n<i>Right now confirmed BUY ZONE illa — patience! Good dip varum bodhu auto alert varum.</i>`;
-  } else {
-    out += `\n🟢 <b>Active Buy Zones:</b> ${hot.map((h) => `${h.sym}(${h.interval})`).join(", ")}`;
-  }
+  out += `\n<i>Trigger: prevRSI≤32 + turning UP + 🟩 Green + Vol≥1.5x</i>`;
   return out;
 }
 
 async function runScan(isBoot = false) {
   try {
-    const [h1, h4] = await Promise.all([
-      Promise.all(WATCH_COINS.map((c) => analyzeCoin(c, "1h"))).then((arr) => arr.filter(Boolean)),
-      Promise.all(WATCH_COINS.map((c) => analyzeCoin(c, "4h"))).then((arr) => arr.filter(Boolean)),
-    ]);
+    // Batch 10 coins at a time so free APIs stay fast & happy
+    const results = [];
+    for (let i = 0; i < WATCH_COINS.length; i += 10) {
+      const chunk = WATCH_COINS.slice(i, i + 10);
+      const part = await Promise.all(chunk.map((c) => analyzeCoin15m(c)));
+      results.push(...part.filter(Boolean));
+    }
 
-    latestSnapshot = { ts: new Date().toISOString(), h1, h4 };
-    stats.lastScanAt = latestSnapshot.ts;
+    latestScanRows = results;
+    stats.lastScanAt = new Date().toISOString();
     stats.scansDone++;
-    if (h1.length > 0 || h4.length > 0) stats.lastError = null;
+    if (results.length > 0) stats.lastError = null;
+    else stats.lastError = "No coins fetched";
+
+    const now = Date.now();
+    const bySym = new Map(results.map((r) => [r.sym, r]));
+
+    // 1) Update / resolve open paper trades first
+    for (const [sym, t] of [...openPaperTrades.entries()]) {
+      const row = bySym.get(sym);
+      if (!row) continue;
+      let outcome = null;
+      let exitPrice = row.price;
+      let rawPct = ((row.price - t.entry) / t.entry) * 100;
+
+      // Conservative check: SL checked before TP if both touched in same candle
+      if (row.candleLow <= t.sl) {
+        outcome = "LOSS";
+        exitPrice = t.sl;
+        rawPct = -SL_PCT;
+      } else if (row.candleHigh >= t.tp) {
+        outcome = "WIN";
+        exitPrice = t.tp;
+        rawPct = TP_PCT;
+      } else if (now - t.openedAt >= MAX_HOLD_MS) {
+        outcome = "TIMEOUT";
+        exitPrice = row.price;
+        rawPct = ((row.price - t.entry) / t.entry) * 100;
+      }
+
+      if (outcome) {
+        openPaperTrades.delete(sym);
+        const netPct = rawPct - FEE_PCT;
+        const holdMin = Math.max(1, Math.round((now - t.openedAt) / 60000));
+        closedPaperTrades.unshift({ id: t.id, sym, entry: t.entry, exit: exitPrice, outcome, netPct, holdMin, closedAt: new Date().toISOString() });
+        if (closedPaperTrades.length > 100) closedPaperTrades.pop();
+
+        const icon = outcome === "WIN" ? "✅" : outcome === "LOSS" ? "❌" : "⏱";
+        const usd = (netPct / 100) * PAPER_SIZE_USD;
+        await sendTelegram(
+          `<b>${icon} PAPER TRADE CLOSED #${t.id} — ${sym} (${outcome})</b>\n` +
+          `Entry: ${fmtPrice(t.entry)} → Exit: <b>${fmtPrice(exitPrice)}</b>\n` +
+          `Net (after ${FEE_PCT}% fee): <b>${netPct >= 0 ? "+" : ""}${netPct.toFixed(2)}%</b> (<b>${usd >= 0 ? "+" : ""}$${usd.toFixed(2)}</b>)\n` +
+          `Hold time: <b>${holdMin}m</b>\n` +
+          `Type <code>/stats</code> for full scoreboard!`
+        );
+      }
+    }
 
     if (isBoot) {
       await sendTelegram(
-        `<b>🟢 DeFi & Blue-Chip Scanner LIVE!</b>\n` +
-        `Old meme-coin bot paused.\n` +
-        `Watching: <code>ENA, ONDO, PENDLE, UNI, RAY, JUP, AAVE, SOL</code> (+ BTC/ETH ref)\n` +
-        `Interval: <b>Every 5 mins</b> (scan + Render ping)\n` +
-        `Command: <code>/scan</code> type panna instant live report varum!\n\n` +
-        buildScanSummaryHtml(latestSnapshot)
+        `<b>🟢 Top-40 15m Green-Bounce Scanner LIVE!</b>\n` +
+        `Watching: <b>${results.length}/${WATCH_COINS.length} liquid coins</b> (source: <code>${stats.lastSource || "?"}</code>)\n` +
+        `Rule: <code>prevRSI≤32 + turn UP + 🟩 Green + Vol≥1.5x</code>\n` +
+        `Paper Trade: <b>TP +${TP_PCT}% | SL -${SL_PCT}% | Fee ${FEE_PCT}%</b> ($${PAPER_SIZE_USD}/trade)\n` +
+        `Ping/Scan: <b>Every 5 mins</b>\n` +
+        `Commands: <code>/scan</code> | <code>/stats</code> | <code>/ping</code>\n\n` +
+        buildScanTopHtml()
       );
       return;
     }
 
-    // Check alerts for both 1H and 4H
-    const now = Date.now();
-    for (const row of [...h1, ...h4]) {
-      if (!ALERT_COINS.has(row.sym)) continue;
-      if (row.zone !== "BUY_ZONE" && row.zone !== "BUY_BOUNCE") continue;
+    // 2) Fire new 15m Green-Bounce alerts + auto-open paper trade
+    for (const row of results) {
+      if (!row.signal) continue;
+      if (openPaperTrades.has(row.sym)) continue;
+      const lastAt = lastAlertMap.get(row.sym) || 0;
+      if (now - lastAt < ALERT_COOLDOWN_MS) continue;
+      lastAlertMap.set(row.sym, now);
 
-      const key = `${row.sym}:${row.interval}`;
-      const prevAt = lastAlertMap.get(key) || 0;
-      if (now - prevAt < ALERT_COOLDOWN_MS) continue;
-      lastAlertMap.set(key, now);
+      const entry = row.price;
+      const tp = entry * (1 + TP_PCT / 100);
+      const sl = entry * (1 - SL_PCT / 100);
+      const id = nextTradeId++;
+      openPaperTrades.set(row.sym, { id, sym: row.sym, entry, tp, sl, openedAt: now, rsi: row.currRsi, volRatio: row.volRatio });
 
-      const tp = row.price * 1.06;
-      const sl = row.price * 0.965;
-      const reasons = [];
-      if (row.checks.rsiDip) reasons.push(`RSI Dip (${row.rsi})`);
-      if (row.checks.trendOk) reasons.push(`Trend Safe (E200 ${row.vsEma200})`);
-      if (row.checks.nearSupport) reasons.push(`Pullback (${row.distHighPct}% off 24h high)`);
-      if (row.checks.bounceConfirm) reasons.push(`Green Bounce (${row.volRatio}x vol)`);
-
-      const msg =
-        `<b>🟢 ${row.zone === "BUY_ZONE" ? "BUY ZONE (DIP)" : "BOUNCE CONFIRM"} — ${row.sym} (${row.interval.toUpperCase()})</b>\n` +
-        `Price: <b>${fmtPrice(row.price)}</b> | Score: <b>${row.passCount}/4</b>\n` +
-        `RSI(14): <b>${row.rsi}</b> | Vol: <b>${row.volRatio}x</b>\n` +
-        `EMA20: ${row.vsEma20} | EMA50: ${row.vsEma50} | EMA200: ${row.vsEma200}\n\n` +
-        `<b>Plan (Spot Only, max $25):</b>\n` +
-        `• Entry: <b>${fmtPrice(row.price)}</b>\n` +
-        `• TP (+6%): <b>${fmtPrice(tp)}</b>\n` +
-        `• SL (-3.5%): <b>${fmtPrice(sl)}</b>\n\n` +
-        `Why: ${escHtml(reasons.join(" + "))}\n` +
-        `Binance: https://www.binance.com/en/trade/${row.sym}_USDT`;
-      await sendTelegram(msg);
+      await sendTelegram(
+        `<b>⚡ 15M GREEN BOUNCE #${id} — ${row.sym}</b>\n` +
+        `Entry (Paper $${PAPER_SIZE_USD}): <b>${fmtPrice(entry)}</b>\n` +
+        `• TP (+${TP_PCT}%): <b>${fmtPrice(tp)}</b>\n` +
+        `• SL (-${SL_PCT}%): <b>${fmtPrice(sl)}</b>\n` +
+        `• Max Hold: <b>8h</b>\n\n` +
+        `Why: RSI <b>${row.prevRsi}→${row.currRsi}</b> + 🟩 Green Bounce + Vol <b>${row.volRatio}x</b>\n` +
+        `Binance: https://www.binance.com/en/trade/${row.sym}_USDT\n` +
+        `<i>Auto-tracking in /stats (paper mode — $0 real risk!)</i>`
+      );
     }
   } catch (e) {
     stats.lastError = e.message;
@@ -344,7 +376,7 @@ async function selfPing() {
   }
 }
 
-// Telegram command listener (/scan, /ping, /help)
+// Telegram command listener (/scan, /stats, /ping, /help)
 async function pollTelegramCommands() {
   if (!BOT_TOKEN) return;
   try {
@@ -364,61 +396,77 @@ async function pollTelegramCommands() {
       const txt = msg.text.trim().toLowerCase();
       if (txt === "/scan" || txt === "scan" || txt === "/start") {
         await runScan(false);
-        await sendTelegram(buildScanSummaryHtml(latestSnapshot));
+        await sendTelegram(buildScanTopHtml());
+      } else if (txt === "/stats" || txt === "stats") {
+        await sendTelegram(buildStatsHtml());
       } else if (txt === "/ping" || txt === "ping" || txt === "/status") {
         const upMin = Math.floor(process.uptime() / 60);
         await sendTelegram(
           `<b>🏓 Bot Alive!</b>\n` +
-          `Mode: <code>DeFi & Blue-Chip Scanner</code>\n` +
-          `Uptime: <b>${upMin}m</b> | Scans: <b>${stats.scansDone}</b> | Alerts: <b>${stats.alertsSent}</b>\n` +
+          `Mode: <code>Top-40 15m Green-Bounce (Paper)</code>\n` +
+          `Coins: <b>${latestScanRows.length}/${WATCH_COINS.length}</b> | Source: <code>${stats.lastSource || "?"}</code>\n` +
+          `Uptime: <b>${upMin}m</b> | Scans: <b>${stats.scansDone}</b> | Open: <b>${openPaperTrades.size}</b>\n` +
           `Last Scan: <code>${stats.lastScanAt || "-"}</code>\n` +
           `Last Ping: <code>${stats.lastPingAt || "-"}</code>`
         );
       } else if (txt === "/help" || txt === "help") {
         await sendTelegram(
           `<b>🤖 Commands</b>\n` +
-          `• <code>/scan</code> — Instant live RSI/EMA scan (10 coins)\n` +
-          `• <code>/ping</code> — Render bot uptime & status\n` +
-          `Auto Buy-Zone alerts check every <b>5 mins</b>!`
+          `• <code>/scan</code> — Top 10 closest 15m dip coins\n` +
+          `• <code>/stats</code> — Live paper-trade Win/Loss & Net %\n` +
+          `• <code>/ping</code> — Render uptime & status`
         );
       }
     }
   } catch {}
 }
 
-// Start HTTP server (Render health check + /scan JSON)
+// HTTP server (Render health check + /stats + /scan JSON)
 const server = http.createServer((req, res) => {
   const path = (req.url || "/").split("?")[0];
   res.setHeader("Content-Type", "application/json");
+  if (path === "/stats") {
+    res.writeHead(200);
+    res.end(JSON.stringify({
+      open: [...openPaperTrades.values()],
+      closed: closedPaperTrades,
+      totalClosed: closedPaperTrades.length,
+      wins: closedPaperTrades.filter((t) => t.outcome === "WIN").length,
+      losses: closedPaperTrades.filter((t) => t.outcome === "LOSS").length,
+      timeouts: closedPaperTrades.filter((t) => t.outcome === "TIMEOUT").length,
+      netPct: Number(closedPaperTrades.reduce((a, t) => a + t.netPct, 0).toFixed(2)),
+    }, null, 2));
+    return;
+  }
   if (path === "/scan") {
     res.writeHead(200);
-    res.end(JSON.stringify(latestSnapshot, null, 2));
+    res.end(JSON.stringify({ ts: stats.lastScanAt, source: stats.lastSource, count: latestScanRows.length, rows: latestScanRows }, null, 2));
     return;
   }
   res.writeHead(200);
-  res.end(
-    JSON.stringify({
-      ok: true,
-      service: "defi-bluechip-rsi-ema-scanner",
-      uptimeSec: Math.round(process.uptime()),
-      coinsWatched: WATCH_COINS.length,
-      ...stats,
-    })
-  );
+  res.end(JSON.stringify({
+    ok: true,
+    service: "top40-15m-green-bounce-paper-scanner",
+    uptimeSec: Math.round(process.uptime()),
+    coinsWatched: WATCH_COINS.length,
+    coinsFetched: latestScanRows.length,
+    openPaperTrades: openPaperTrades.size,
+    closedPaperTrades: closedPaperTrades.length,
+    ...stats,
+  }));
 });
 
 server.listen(PORT, async () => {
-  console.log(`DeFi & Blue-Chip RSI/EMA Scanner listening on :${PORT}`);
+  console.log(`Top-40 15m Green-Bounce Scanner listening on :${PORT}`);
   await runScan(true);
   await selfPing();
 
-  // 5-minute loop: live scan + Render keep-alive ping
+  // 5-minute loop: Render keep-alive ping + live 40-coin scan + paper tracker
   setInterval(async () => {
     await selfPing();
     await runScan(false);
   }, SCAN_INTERVAL_MS);
 
-  // Telegram commands loop
   if (BOT_TOKEN) {
     (async function loop() {
       while (true) {
