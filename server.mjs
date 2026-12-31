@@ -186,6 +186,7 @@ async function analyzeCoin15m(sym) {
   const livePrice = live[3];
   const liveHigh = live[1];
   const liveLow = live[2];
+  const candleChgPct = open > 0 ? ((close - open) / open) * 100 : 0;
 
   const currRsi = rsiArr[i];
   const prevRsi = rsiArr[i - 1];
@@ -202,8 +203,9 @@ async function analyzeCoin15m(sym) {
     sym: sym.replace("USDT", ""),
     price: livePrice,
     candleClose: close,
-    candleHigh: Math.max(high, liveHigh),
-    candleLow: Math.min(low, liveLow),
+    candleChgPct: Number(candleChgPct.toFixed(2)),
+    liveHigh,
+    liveLow,
     currRsi: Number(currRsi.toFixed(1)),
     prevRsi: Number(prevRsi.toFixed(1)),
     volRatio: Number(volRatio.toFixed(2)),
@@ -280,7 +282,7 @@ async function runScan(isBoot = false) {
     const now = Date.now();
     const bySym = new Map(results.map((r) => [r.sym, r]));
 
-    // 1) Update / resolve open paper trades first
+    // 1) Update / resolve open paper trades using ONLY live price/high/low AFTER entry (never prev candle!)
     for (const [sym, t] of [...openPaperTrades.entries()]) {
       const row = bySym.get(sym);
       if (!row) continue;
@@ -288,12 +290,17 @@ async function runScan(isBoot = false) {
       let exitPrice = row.price;
       let rawPct = ((row.price - t.entry) / t.entry) * 100;
 
-      // Conservative check: SL checked before TP if both touched in same candle
-      if (row.candleLow <= t.sl) {
+      // Only check liveCandle high/low after the entry candle period has rolled forward, plus livePrice immediately
+      const pastEntryBar = now - t.openedAt >= 15 * 60 * 1000;
+      const checkLow = pastEntryBar ? Math.min(row.price, row.liveLow) : row.price;
+      const checkHigh = pastEntryBar ? Math.max(row.price, row.liveHigh) : row.price;
+
+      // Conservative check: SL checked before TP if both touched
+      if (checkLow <= t.sl) {
         outcome = "LOSS";
         exitPrice = t.sl;
         rawPct = -SL_PCT;
-      } else if (row.candleHigh >= t.tp) {
+      } else if (checkHigh >= t.tp) {
         outcome = "WIN";
         exitPrice = t.tp;
         rawPct = TP_PCT;
@@ -335,9 +342,12 @@ async function runScan(isBoot = false) {
       return;
     }
 
-    // 2) Fire new 15m Green-Bounce alerts + auto-open paper trade
+    // 2) Fire new 15m Green-Bounce alerts (with BTC crash filter!) + auto-open paper trade
+    const btcRow = bySym.get("BTC");
+    const btcDumping = btcRow && btcRow.candleChgPct <= -0.8;
     for (const row of results) {
       if (!row.signal) continue;
+      if (row.sym !== "BTC" && btcDumping) continue; // Skip alt bounces while BTC dumps!
       if (openPaperTrades.has(row.sym)) continue;
       const lastAt = lastAlertMap.get(row.sym) || 0;
       if (now - lastAt < ALERT_COOLDOWN_MS) continue;
