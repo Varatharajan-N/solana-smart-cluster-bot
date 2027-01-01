@@ -514,14 +514,25 @@ async function takeTrajSnapshot(st, stepLabel) {
   const { ca, symbol } = st;
   const tsMs = Date.now();
   const isDeep = stepLabel === "0s" || stepLabel === "1m" || stepLabel === "5m" || stepLabel === "15m" || stepLabel === "60m";
-  const [dx, rc] = await Promise.all([
+  const [dx, rc, ord] = await Promise.all([
     fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, { signal: AbortSignal.timeout(4500) })
       .then((r) => (r.ok ? r.json() : null)).catch(() => null),
     isDeep
       ? fetch(`https://api.rugcheck.xyz/v1/tokens/${ca}/report`, { signal: AbortSignal.timeout(4500) })
           .then((r) => (r.ok ? r.json() : null)).catch(() => null)
       : Promise.resolve(null),
+    isDeep
+      ? fetch(`https://api.dexscreener.com/orders/v1/solana/${ca}`, { signal: AbortSignal.timeout(4000) })
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null),
   ]);
+  const approvedOrders = Array.isArray(ord?.orders) ? ord.orders.filter((o) => o.status === "approved") : null;
+  const dexBoosts = Array.isArray(ord?.boosts) ? ord.boosts : null;
+  const dexPaid = approvedOrders ? approvedOrders.length > 0 : null;
+  const dexOrderTypes = approvedOrders && approvedOrders.length > 0 ? approvedOrders.map((o) => o.type).join(",") : null;
+  const dexOrderTs = approvedOrders && approvedOrders.length > 0 ? approvedOrders[approvedOrders.length - 1].paymentTimestamp ?? null : null;
+  const boostTotal = dexBoosts ? dexBoosts.reduce((a, b) => a + (Number(b.totalAmount || b.amount) || 0), 0) : null;
+  const boostCount = dexBoosts ? dexBoosts.length : null;
   const pair = (dx?.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0] || null;
   const gm = gmgnCache.get(ca) || null;
   const mc = pair?.fdv || pair?.marketCap || (gm ? Number(gm.market_cap) : null) || null;
@@ -554,6 +565,15 @@ async function takeTrajSnapshot(st, stepLabel) {
     gmgn: Boolean(gm),
     kol: gm ? Number(gm.renowned_count || 0) : null,
     smart: gm ? Number(gm.smart_degen_count || 0) : null,
+    visitors: gm ? Number(gm.visiting_count || 0) : null,
+    hotLevel: gm ? Number(gm.hot_level || 0) : null,
+    cto: gm ? Boolean(gm.cto_flag) : null,
+    dexAd: gm ? Boolean(gm.dexscr_ad) : null,
+    dexTrending: gm ? Boolean(gm.dexscr_trending_bar) : null,
+    dexUpdateLink: gm ? Boolean(gm.dexscr_update_link) : null,
+    isLive: gm ? Boolean(gm.is_token_live) : null,
+    squareMentions: gm ? Number(gm.square_mentions || 0) : null,
+    dexPaid, dexOrderTypes, dexOrderTs, boostCount, boostTotal,
     bundlerPct: gm?.bundler_rate != null ? Number((Number(gm.bundler_rate) * 100).toFixed(1)) : null,
     devPct: gm?.dev_team_hold_rate != null ? Number((Number(gm.dev_team_hold_rate) * 100).toFixed(1)) : null,
     sniperHoldPct: gm?.top70_sniper_hold_rate != null ? Number((Number(gm.top70_sniper_hold_rate) * 100).toFixed(1)) : null,
