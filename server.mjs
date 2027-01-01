@@ -431,10 +431,237 @@ async function pollTelegramCommands() {
   } catch {}
 }
 
-// HTTP server (Render health check + /stats + /scan JSON)
+// --- Silent @solearlytrending Trajectory Forward Logger (ZERO Telegram spam!) ---
+const TG_POLL_MS = 3000;
+const SNAP_TICK_MS = 3000;
+const GMGN_CACHE_MS = 20000;
+const GMGN_KEY = "gmgn_solbscbaseethmonadtron";
+const MAX_ACTIVE_COINS = 25;
+const MAX_LOG_SIGNALS = 300;
+const MAX_LOG_SNAPS = 3500;
+const TRAJ_SCHEDULE = [
+  { label: "0s", offsetMs: 0 },
+  { label: "15s", offsetMs: 15_000 },
+  { label: "30s", offsetMs: 30_000 },
+  { label: "45s", offsetMs: 45_000 },
+  { label: "1m", offsetMs: 60_000 },
+  { label: "2m", offsetMs: 120_000 },
+  { label: "3m", offsetMs: 180_000 },
+  { label: "5m", offsetMs: 300_000 },
+  { label: "10m", offsetMs: 600_000 },
+  { label: "15m", offsetMs: 900_000 },
+  { label: "30m", offsetMs: 1_800_000 },
+  { label: "60m", offsetMs: 3_600_000 },
+];
+const trajSeenIds = new Set();
+const trajActive = new Map();
+const gmgnCache = new Map();
+const trajSignals = [];
+const trajSnapshots = [];
+let gmgnLastFetch = 0;
+let trajSeeded = false;
+let trajTotalSignals = 0;
+let trajTotalSnaps = 0;
+
+function stripHtml(s) {
+  return String(s || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&#39;|&#036;/g, (m) => (m === "&#036;" ? "$" : "'"))
+    .replace(/&lrm;|&rlm;/g, "")
+    .trim();
+}
+
+function parseMcVal(s) {
+  if (!s) return null;
+  const m = String(s).match(/([\d.]+)\s*([KMB]?)/i);
+  if (!m) return null;
+  const mult = m[2].toUpperCase() === "M" ? 1e6 : m[2].toUpperCase() === "K" ? 1e3 : 1;
+  return Number(m[1]) * mult;
+}
+
+async function refreshGmgnCache() {
+  if (Date.now() - gmgnLastFetch < GMGN_CACHE_MS) return;
+  gmgnLastFetch = Date.now();
+  try {
+    const r = await fetch("https://openapi.gmgn.ai/v1/market/rank?chain=sol&interval=5m&limit=50", {
+      headers: { "X-APIKEY": GMGN_KEY, Accept: "application/json" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) return;
+    const j = await r.json();
+    const list = j?.data?.data?.rank || [];
+    for (const c of list) if (c?.address) gmgnCache.set(c.address, c);
+    if (gmgnCache.size > 400) {
+      const keep = [...gmgnCache.entries()].slice(-200);
+      gmgnCache.clear();
+      for (const [k, v] of keep) gmgnCache.set(k, v);
+    }
+  } catch {}
+}
+
+function pushSnap(snap) {
+  trajSnapshots.push(snap);
+  trajTotalSnaps++;
+  if (trajSnapshots.length > MAX_LOG_SNAPS) trajSnapshots.shift();
+}
+
+async function takeTrajSnapshot(st, stepLabel) {
+  const { ca, symbol } = st;
+  const tsMs = Date.now();
+  const isDeep = stepLabel === "0s" || stepLabel === "1m" || stepLabel === "5m" || stepLabel === "15m" || stepLabel === "60m";
+  const [dx, rc] = await Promise.all([
+    fetch(`https://api.dexscreener.com/latest/dex/tokens/${ca}`, { signal: AbortSignal.timeout(4500) })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    isDeep
+      ? fetch(`https://api.rugcheck.xyz/v1/tokens/${ca}/report`, { signal: AbortSignal.timeout(4500) })
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const pair = (dx?.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0] || null;
+  const gm = gmgnCache.get(ca) || null;
+  const mc = pair?.fdv || pair?.marketCap || (gm ? Number(gm.market_cap) : null) || null;
+  const liq = pair?.liquidity?.usd ?? (gm ? Number(gm.liquidity) : null) ?? null;
+  const holders = rc?.totalHolders ?? (gm ? Number(gm.holder_count) : null) ?? null;
+  const top10Pct = Array.isArray(rc?.topHolders) && rc.topHolders.length > 0
+    ? Number(rc.topHolders.slice(0, 10).reduce((a, h) => a + (Number(h?.pct) || 0), 0).toFixed(1))
+    : (gm?.top_10_holder_rate != null ? Number((Number(gm.top_10_holder_rate) * 100).toFixed(1)) : null);
+
+  const xUrl = (pair?.info?.socials || []).find((s) => s.type === "twitter")?.url || gm?.twitter_username || st.xUrl || "";
+  if (xUrl && !st.xUrl) st.xUrl = xUrl;
+  let tweetAlive = null;
+  let tweetAuthor = st.tweetAuthor || null;
+  if (isDeep && xUrl && /\/status\//i.test(xUrl)) {
+    const oe = await fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(xUrl)}&omit_script=true`, { signal: AbortSignal.timeout(3500) })
+      .then((r) => (r.ok ? r.json() : r.status === 404 ? { deleted: true } : null)).catch(() => null);
+    if (oe?.deleted) tweetAlive = false;
+    else if (oe?.html) { tweetAlive = true; tweetAuthor = oe.author_name || tweetAuthor; st.tweetAuthor = tweetAuthor; }
+  }
+
+  if (!st.entryMc && mc) st.entryMc = mc;
+  const mult = st.entryMc && mc ? Number((mc / st.entryMc).toFixed(2)) : null;
+  if (mult && mult > st.maxMult) st.maxMult = mult;
+
+  pushSnap({
+    ca, symbol, step: stepLabel, ts: new Date(tsMs).toISOString(), tsMs,
+    mc, mult, maxMult: st.maxMult, liq,
+    vol5m: pair?.volume?.m5 ?? null, buys5m: pair?.txns?.m5?.buys ?? null, sells5m: pair?.txns?.m5?.sells ?? null,
+    chg5m: pair?.priceChange?.m5 ?? null, holders, top10Pct,
+    gmgn: Boolean(gm),
+    kol: gm ? Number(gm.renowned_count || 0) : null,
+    smart: gm ? Number(gm.smart_degen_count || 0) : null,
+    bundlerPct: gm?.bundler_rate != null ? Number((Number(gm.bundler_rate) * 100).toFixed(1)) : null,
+    devPct: gm?.dev_team_hold_rate != null ? Number((Number(gm.dev_team_hold_rate) * 100).toFixed(1)) : null,
+    sniperHoldPct: gm?.top70_sniper_hold_rate != null ? Number((Number(gm.top70_sniper_hold_rate) * 100).toFixed(1)) : null,
+    ratPct: gm?.rat_trader_amount_rate != null ? Number((Number(gm.rat_trader_amount_rate) * 100).toFixed(1)) : null,
+    wash: gm ? Boolean(gm.is_wash_trading) : null,
+    xRen: gm ? Number(gm.twitter_rename_count || 0) : null,
+    xDel: gm ? Number(gm.twitter_del_post_token_count || 0) : null,
+    xUrl: xUrl || null, tweetAlive, tweetAuthor,
+  });
+}
+
+async function pollTrajChannel() {
+  try {
+    const r = await fetch("https://t.me/s/solearlytrending", {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) return;
+    const html = await r.text();
+    const wraps = html.split('class="tgme_widget_message_wrap').slice(1);
+    for (const w of wraps) {
+      const idStr = w.match(/data-post="solearlytrending\/(\d+)"/)?.[1];
+      if (!idStr) continue;
+      const id = Number(idStr);
+      if (trajSeenIds.has(id)) continue;
+      trajSeenIds.add(id);
+      if (!trajSeeded) continue;
+
+      const txtHtml = w.match(/class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1] || "";
+      const text = stripHtml(txtHtml);
+      const caMatch =
+        w.match(/soulterminal\.ai\/token\/([1-9A-HJ-NP-Za-km-z]{32,44})/i)?.[1] ||
+        w.match(/(?:pump\.fun|solscan\.io\/token|dexscreener\.com\/solana)\/([1-9A-HJ-NP-Za-km-z]{32,44})/i)?.[1] ||
+        text.match(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/)?.[0] || null;
+
+      const upMatch = text.match(/(.+?)\s+is up\s+([\d.]+)\s*X/i);
+      if (upMatch && caMatch) {
+        const upMult = Number(upMatch[2]);
+        const st = trajActive.get(caMatch);
+        if (st && upMult > st.maxMult) st.maxMult = upMult;
+        pushSnap({ ca: caMatch, step: "TG_UPDATE", tgMult: upMult, ts: new Date().toISOString(), tsMs: Date.now() });
+        continue;
+      }
+
+      if (!(caMatch && /MC:|Liq:|Age:/i.test(text))) continue;
+      if (trajActive.has(caMatch)) continue;
+
+      const firstLine = (text.split("\n")[0] || "").trim();
+      const symbol = firstLine.replace(/^[^\p{L}\p{N}$]+/u, "").replace(/\s+(?:New Trending|Entry Signal|Alert).*$/i, "").trim() || "UNKNOWN";
+      const mcRaw = text.match(/MC:\s*\$?([\d.]+\s*[KMB]?)/i)?.[1] || null;
+      const entryMc = parseMcVal(mcRaw);
+      const xUrl = txtHtml.match(/href="(https?:\/\/(?:x|twitter)\.com\/[^"]+)"/i)?.[1]?.replace(/&amp;/g, "&") || "";
+      const nowMs = Date.now();
+
+      if (trajActive.size >= MAX_ACTIVE_COINS) {
+        const oldestKey = [...trajActive.entries()].sort((a, b) => a[1].startedAt - b[1].startedAt)[0]?.[0];
+        if (oldestKey) trajActive.delete(oldestKey);
+      }
+
+      const st = { ca: caMatch, symbol, msgId: id, startedAt: nowMs, entryMc, maxMult: 1, xUrl, tweetAuthor: null, doneSteps: new Set(["0s"]), inFlight: true };
+      trajActive.set(caMatch, st);
+      trajTotalSignals++;
+      trajSignals.push({ ca: caMatch, symbol, msgId: id, ts: new Date(nowMs).toISOString(), tsMs: nowMs, entryMc, xUrl: xUrl || null });
+      if (trajSignals.length > MAX_LOG_SIGNALS) trajSignals.shift();
+      takeTrajSnapshot(st, "0s").finally(() => { st.inFlight = false; });
+    }
+    trajSeeded = true;
+    if (trajSeenIds.size > 2000) {
+      const keep = [...trajSeenIds].slice(-1000);
+      trajSeenIds.clear();
+      keep.forEach((x) => trajSeenIds.add(x));
+    }
+  } catch {}
+}
+
+function tickTrajSnapshots() {
+  const now = Date.now();
+  for (const [ca, st] of [...trajActive.entries()]) {
+    if (st.inFlight) continue;
+    const elapsed = now - st.startedAt;
+    const due = TRAJ_SCHEDULE.find((s) => elapsed >= s.offsetMs && !st.doneSteps.has(s.label));
+    if (due) {
+      st.doneSteps.add(due.label);
+      st.inFlight = true;
+      takeTrajSnapshot(st, due.label).finally(() => {
+        st.inFlight = false;
+        if (st.doneSteps.size >= TRAJ_SCHEDULE.length) trajActive.delete(ca);
+      });
+    }
+  }
+}
+
+// HTTP server (Render health check + /stats + /scan + /trajectory JSON)
 const server = http.createServer((req, res) => {
   const path = (req.url || "/").split("?")[0];
   res.setHeader("Content-Type", "application/json");
+  if (path === "/trajectory") {
+    res.writeHead(200);
+    res.end(JSON.stringify({
+      totalSignals: trajTotalSignals,
+      totalSnapshots: trajTotalSnaps,
+      activeCount: trajActive.size,
+      gmgnCacheSize: gmgnCache.size,
+      signals: trajSignals,
+      snapshots: trajSnapshots,
+    }));
+    return;
+  }
   if (path === "/stats") {
     res.writeHead(200);
     res.end(JSON.stringify({
@@ -462,6 +689,10 @@ const server = http.createServer((req, res) => {
     coinsFetched: latestScanRows.length,
     openPaperTrades: openPaperTrades.size,
     closedPaperTrades: closedPaperTrades.length,
+    trajSignalsLogged: trajTotalSignals,
+    trajSnapshotsLogged: trajTotalSnaps,
+    trajActiveCoins: trajActive.size,
+    gmgnCacheSize: gmgnCache.size,
     ...stats,
   }));
 });
@@ -476,6 +707,12 @@ server.listen(PORT, async () => {
     await selfPing();
     await runScan(false);
   }, SCAN_INTERVAL_MS);
+
+  // Silent @solearlytrending trajectory forward logger (ZERO Telegram messages!)
+  refreshGmgnCache().then(() => pollTrajChannel());
+  setInterval(pollTrajChannel, TG_POLL_MS);
+  setInterval(refreshGmgnCache, GMGN_CACHE_MS);
+  setInterval(tickTrajSnapshots, SNAP_TICK_MS);
 
   if (BOT_TOKEN) {
     (async function loop() {
